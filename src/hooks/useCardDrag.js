@@ -1,0 +1,158 @@
+// Arrastrar y soltar con Pointer Events (mouse, dedo o lápiz con el mismo código).
+//
+// El gesto arranca en pointerdown sobre el tablero. Si el puntero se mueve más
+// de THRESHOLD px es un arrastre; si se suelta antes, es un toque.
+// Durante el arrastre la posición se escribe directo en el estilo del grupo
+// arrastrado, sin pasar por el estado de React, para no redibujar el tablero
+// en cada pixel.
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { prefersReducedMotion } from '../components/motion.js'
+
+const THRESHOLD = 6
+const RETURN_MS = 160
+
+/** Qué hay bajo un elemento: { col, index } (carta), { col, index: null } (columna) o null. */
+export function hitTest(element) {
+  const columnEl = element?.closest?.('[data-col]')
+  if (!columnEl) return null
+  const cardEl = element.closest('[data-index]')
+  return {
+    col: Number(columnEl.dataset.col),
+    index: cardEl ? Number(cardEl.dataset.index) : null,
+  }
+}
+
+/**
+ * canDrag(target) → ¿se puede levantar esa carta?
+ * onDragStart(target), onTap(target)
+ * onDrop(target, toCol) → true si el movimiento se hizo
+ *
+ * Devuelve { drag, overlayRef, onPointerDown }.
+ * drag es { col, index } mientras hay un grupo en el aire (o volviendo a su lugar).
+ */
+export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
+  const [drag, setDrag] = useState(null)
+  const overlayRef = useRef(null)
+  const gesture = useRef(null)
+  const returning = useRef(false)
+
+  // Guardamos las funciones más recientes en una ref para que los listeners
+  // de window, que se registran una sola vez, siempre llamen a la versión actual.
+  const callbacks = useRef(null)
+  useLayoutEffect(() => {
+    callbacks.current = { canDrag, onDragStart, onTap, onDrop }
+  })
+
+  const place = (x, y) => {
+    if (overlayRef.current) overlayRef.current.style.transform = `translate(${x}px, ${y}px)`
+  }
+
+  // useLayoutEffect es como useEffect pero corre antes de que el navegador
+  // pinte: acá ubica el grupo arrastrado sin que se vea un cuadro fuera de lugar.
+  useLayoutEffect(() => {
+    const g = gesture.current
+    if (drag && g) place(g.x, g.y)
+  }, [drag])
+
+  useEffect(() => {
+    const finish = () => {
+      gesture.current = null
+      setDrag(null)
+      returning.current = false
+    }
+
+    const returnToOrigin = (g) => {
+      const el = overlayRef.current
+      if (!el || prefersReducedMotion()) return finish()
+      returning.current = true
+      const anim = el.animate(
+        [
+          { transform: `translate(${g.x}px, ${g.y}px)` },
+          { transform: `translate(${g.originX}px, ${g.originY}px)` },
+        ],
+        { duration: RETURN_MS, easing: 'ease-out' },
+      )
+      anim.onfinish = finish
+      anim.oncancel = finish
+    }
+
+    const onMove = (e) => {
+      const g = gesture.current
+      if (!g || e.pointerId !== g.pointerId || returning.current) return
+
+      if (!g.moved && Math.hypot(e.clientX - g.startX, e.clientY - g.startY) > THRESHOLD) {
+        g.moved = true
+        if (g.rect && callbacks.current.canDrag(g.target)) {
+          g.dragging = true
+          g.offsetX = g.startX - g.rect.left
+          g.offsetY = g.startY - g.rect.top
+          g.originX = g.rect.left
+          g.originY = g.rect.top
+          callbacks.current.onDragStart(g.target)
+          setDrag({ col: g.target.col, index: g.target.index })
+        }
+      }
+
+      if (g.dragging) {
+        e.preventDefault()
+        g.x = e.clientX - g.offsetX
+        g.y = e.clientY - g.offsetY
+        place(g.x, g.y)
+      }
+    }
+
+    const onUp = (e) => {
+      const g = gesture.current
+      if (!g || e.pointerId !== g.pointerId || returning.current) return
+
+      if (g.dragging) {
+        // El grupo arrastrado tiene pointer-events: none, así que esto
+        // devuelve lo que está debajo.
+        const under = hitTest(document.elementFromPoint(e.clientX, e.clientY))
+        const moved = under !== null && callbacks.current.onDrop(g.target, under.col)
+        if (moved) finish()
+        else returnToOrigin(g)
+        return
+      }
+
+      gesture.current = null
+      if (!g.moved) callbacks.current.onTap(g.target)
+    }
+
+    const onCancel = (e) => {
+      const g = gesture.current
+      if (!g || e.pointerId !== g.pointerId || returning.current) return
+      if (g.dragging) returnToOrigin(g)
+      else gesture.current = null
+    }
+
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+    }
+  }, [])
+
+  // useCallback mantiene la misma función entre dibujos (como useMemo, pero para funciones).
+  const onPointerDown = useCallback((e) => {
+    if (gesture.current || returning.current) return // ya hay un dedo en juego
+    if (e.pointerType === 'mouse' && e.button !== 0) return
+    const target = hitTest(e.target)
+    const cardEl = target && target.index !== null ? e.target.closest('[data-index]') : null
+    gesture.current = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      target,
+      rect: cardEl ? cardEl.getBoundingClientRect() : null,
+      moved: false,
+      dragging: false,
+    }
+  }, [])
+
+  return { drag, overlayRef, onPointerDown }
+}

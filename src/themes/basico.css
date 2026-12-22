@@ -1,0 +1,38 @@
+/* Estilo básico de la etapa 2: sirve para jugar mientras se arman los 4 estilos
+   retro de la etapa 3. Solo define variables; la estructura está en index.css. */
+
+[data-theme='basico'] {
+  --font: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --text: #f4f4ef;
+  --bg: #1e5c3a;
+
+  --panel-bg: #164a2e;
+  --panel-border: 1px solid #0d3320;
+
+  --button-text: #1b1b1b;
+  --button-bg: #f0f0ea;
+  --button-bg-active: #d6d6ce;
+  --button-border: 1px solid #0d3320;
+  --button-radius: 4px;
+
+  --card-radius: 5px;
+  --card-bg: #ffffff;
+  --card-border: 1px solid #9a9a9a;
+  --card-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  --card-red: #c4142b;
+  --card-black: #111111;
+  --card-back: repeating-linear-gradient(45deg, #2a4d9b 0 4px, #3b63bd 4px 8px);
+  --card-back-border: 1px solid #ffffff;
+  --slot-border: 2px dashed rgba(255, 255, 255, 0.25);
+  --select-color: #ffd23f;
+  --drag-shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
+
+  --backdrop: rgba(0, 0, 0, 0.45);
+  --modal-text: #1b1b1b;
+  --modal-bg: #fafaf5;
+  --modal-border: 1px solid #0d3320;
+  --modal-radius: 6px;
+
+  --notice-text: #ffffff;
+  --notice-bg: rgba(0, 0, 0, 0.8);
+}
