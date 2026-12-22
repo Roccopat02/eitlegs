@@ -4,6 +4,7 @@ import { memo, useState } from 'react'
 import { canMove, isWon } from '../game/game.js'
 import { canPickUp } from '../game/rules.js'
 import { resolveTap } from '../game/selection.js'
+import { useBoardAnimations } from '../hooks/useBoardAnimations.js'
 import { useCardDrag } from '../hooks/useCardDrag.js'
 import { useElementSize } from '../hooks/useElementSize.js'
 import Card from './Card.jsx'
@@ -11,8 +12,18 @@ import Column from './Column.jsx'
 import { boardMetrics, columnLayout } from './layout.js'
 import { shake } from './motion.js'
 
-function Board({ game, onMove }) {
+/**
+ * change: qué cambió en la última jugada (useGameChanges), para animarlo.
+ * theme: el estilo actual; al cambiarlo se terminan las animaciones en curso.
+ * onSound(name): toca un sonido ('pick' al levantar, 'invalid' si no se puede).
+ */
+function Board({ game, change, theme, onMove, onSound }) {
   const [boardRef, { width, height }] = useElementSize()
+  const measured = width > 0 && height > 0
+  const leavingRuns = useBoardAnimations(boardRef, change, {
+    ready: measured,
+    resetKey: `${theme} ${width} ${height}`,
+  })
 
   // La selección recuerda a qué partida pertenece. Si la partida cambia
   // (movimiento, reparto, deshacer, partida nueva) queda vieja y se ignora
@@ -31,6 +42,7 @@ function Board({ game, onMove }) {
     const result = resolveTap(game, selection, target)
     switch (result.type) {
       case 'select':
+        onSound('pick')
         return select(result.col, result.index)
       case 'clear':
         return clear()
@@ -38,6 +50,7 @@ function Board({ game, onMove }) {
         clear()
         return onMove(result.from, result.index, result.to)
       case 'invalid':
+        onSound('invalid')
         return shakeCards(result.col, result.index)
       default:
     }
@@ -45,10 +58,17 @@ function Board({ game, onMove }) {
 
   const { drag, overlayRef, onPointerDown } = useCardDrag({
     canDrag: (t) => !isWon(game) && canPickUp(game.columns[t.col], t.index),
-    onDragStart: clear,
+    onDragStart: () => {
+      clear()
+      onSound('pick')
+    },
     onTap: handleTap,
     onDrop: (t, to) => {
-      if (!canMove(game, t.col, t.index, to)) return false
+      if (!canMove(game, t.col, t.index, to)) {
+        // Soltar en su misma columna es arrepentirse, no un error.
+        if (to !== t.col) onSound('invalid')
+        return false
+      }
       onMove(t.col, t.index, to)
       return true
     },
@@ -56,7 +76,6 @@ function Board({ game, onMove }) {
 
   const metrics = boardMetrics(width, height)
   const { cardW, cardH, gap, upGaps } = metrics
-  const measured = width > 0 && height > 0
   // Variables CSS con las medidas: los estilos dimensionan todo a partir de acá.
   const style = {
     '--card-w': `${cardW}px`,
@@ -70,6 +89,15 @@ function Board({ game, onMove }) {
   const dragLayout = dragColumn ? columnLayout(dragColumn, metrics, height) : null
   const dragOffsets = dragLayout?.offsets ?? []
   const dragGroup = dragColumn ? dragColumn.slice(drag.index) : []
+
+  // Las escaleras que se van se dibujan donde estarían, al final de su columna.
+  const leavingByColumn = {}
+  for (const run of leavingRuns) {
+    const base = game.columns[run.col]
+    const { offsets } = columnLayout([...base, ...run.cards], metrics, height)
+    const entry = { slot: run.slot, cards: run.cards, offsets: offsets.slice(base.length) }
+    ;(leavingByColumn[run.col] ??= []).push(entry)
+  }
 
   return (
     <div
@@ -90,6 +118,7 @@ function Board({ game, onMove }) {
               selectedFrom={selection?.col === col ? selection.index : null}
               hiddenFrom={drag?.col === col ? drag.index : null}
               onKeyTap={handleTap}
+              leaving={leavingByColumn[col]}
             />
           ))}
         </div>
@@ -110,6 +139,6 @@ function Board({ game, onMove }) {
   )
 }
 
-// memo: si las props (game y onMove) no cambiaron, React reutiliza el dibujo
+// memo: si las props (game, change, theme y las funciones) no cambiaron, React reutiliza el dibujo
 // anterior. Así el reloj, que se actualiza cada segundo, no redibuja las cartas.
 export default memo(Board)

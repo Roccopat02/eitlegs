@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-export default function Modal({ title, children, onClose }) {
+export default function Modal({ title, children, onClose, className = '' }) {
   useEffect(() => {
     if (!onClose) return
     const onKey = (e) => e.key === 'Escape' && onClose()
@@ -11,7 +11,7 @@ export default function Modal({ title, children, onClose }) {
   }, [onClose])
 
   return (
-    <div className="modal-backdrop">
+    <div className={`modal-backdrop ${className}`}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <h2 id="modal-title" className="modal__title">
           {title}

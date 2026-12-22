@@ -5,8 +5,10 @@ import { columnLayout } from './layout.js'
  * selectedFrom: índice desde el que las cartas están seleccionadas (o null).
  * hiddenFrom: índice desde el que se ocultan porque se están arrastrando (o null).
  * onKeyTap(target): para jugar con teclado (Enter o espacio).
+ * leaving: escaleras que se están yendo de esta columna, [{ slot, cards, offsets }].
+ *   Son solo dibujo: ya no están en la partida, no se pueden tocar y no tienen data-index.
  */
-export default function Column({ column, col, metrics, maxHeight, selectedFrom, hiddenFrom, onKeyTap }) {
+export default function Column({ column, col, metrics, maxHeight, selectedFrom, hiddenFrom, onKeyTap, leaving }) {
   const { offsets, labels } = columnLayout(column, metrics, maxHeight)
   const label = column.length === 0 ? `Columna ${col + 1}, vacía` : `Columna ${col + 1}`
 
@@ -37,6 +39,13 @@ export default function Column({ column, col, metrics, maxHeight, selectedFrom, 
           hidden={hiddenFrom !== null && i >= hiddenFrom}
           onKeyTap={card.faceUp ? (index) => onKeyTap({ col, index }) : undefined}
         />
+      ))}
+      {leaving?.map((run) => (
+        <div key={run.slot} className="column__leaving" data-run={run.slot} aria-hidden="true">
+          {run.cards.map((card, i) => (
+            <Card key={card.id} card={card} top={run.offsets[i]} />
+          ))}
+        </div>
       ))}
     </div>
   )

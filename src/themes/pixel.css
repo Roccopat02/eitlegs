@@ -300,3 +300,67 @@
   color: var(--cream);
   background: var(--red);
 }
+
+/* ---------- Animaciones ----------
+   Todo se mueve a saltos, como en una consola vieja. */
+
+[data-theme='pixel'] {
+  --anim-ease: steps(5, end);
+}
+
+/* Celebración: dos estallidos de píxeles naranjas, amarillos y crema. */
+[data-theme='pixel'] .celebration__piece {
+  width: calc(8px + var(--size) * 4px);
+  height: calc(8px + var(--size) * 4px);
+  margin: calc(-4px - var(--size) * 2px);
+  background: var(--orange);
+  box-shadow: 4px 4px 0 var(--ink);
+  --reach: calc(24vmin + var(--size) * 8vmin);
+  animation: pixel-burst 1.2s steps(8, end) calc(var(--size) * 140ms) 2 both;
+}
+
+[data-theme='pixel'] .celebration__piece:nth-child(3n + 2) {
+  background: var(--yellow);
+}
+
+[data-theme='pixel'] .celebration__piece:nth-child(3n) {
+  background: var(--cream);
+}
+
+@keyframes pixel-burst {
+  /* Se desplazan sin girar, así los cuadrados siguen alineados a la grilla. */
+  from {
+    transform: translate(0, 0);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(calc(sin(var(--angle)) * var(--reach)), calc(cos(var(--angle)) * var(--reach) * -1));
+    opacity: 0;
+  }
+}
+
+[data-theme='pixel'] .celebration__cmd {
+  display: none;
+}
+
+[data-theme='pixel'] .celebration__title {
+  font-size: 24px;
+  color: var(--yellow);
+  text-shadow: 4px 4px 0 var(--orange-dark), 8px 8px 0 var(--ink);
+  animation: pixel-hop 0.6s steps(2, jump-none) infinite alternate;
+}
+
+[data-theme='pixel'] .celebration__sub {
+  font-size: 10px;
+  color: var(--cream);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+@keyframes pixel-hop {
+  to {
+    transform: translateY(-8px);
+  }
+}

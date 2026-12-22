@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import Board from './components/Board.jsx'
+import Celebration from './components/Celebration.jsx'
 import Hud from './components/Hud.jsx'
 import NewGameDialog from './components/NewGameDialog.jsx'
 import Notice from './components/Notice.jsx'
@@ -11,6 +12,8 @@ import Tray from './components/Tray.jsx'
 import WinDialog from './components/WinDialog.jsx'
 import { canDeal, canUndo, dealsLeft, getScore, hasStarted, isWon } from './game/game.js'
 import { useGame } from './hooks/useGame.js'
+import { useGameChanges } from './hooks/useGameChanges.js'
+import { useSound } from './hooks/useSound.js'
 import { useTheme } from './hooks/useTheme.js'
 import './themes/fonts.css'
 import './themes/pixel.css'
@@ -21,17 +24,33 @@ import './themes/arcade.css'
 export default function App() {
   const { game, elapsedMs, stats, newGame, move, deal, undo, clearStats } = useGame()
   const [theme, setTheme] = useTheme()
+  const { muted, toggleMuted, play } = useSound(theme)
+  const change = useGameChanges(game)
   // useState guarda un valor propio del componente; al cambiarlo con su
   // función (setX), React vuelve a dibujar el componente con el valor nuevo.
   const [dialog, setDialog] = useState(null) // null, 'new-game', 'theme' o 'stats'
   const [notice, setNotice] = useState(null)
   const clearNotice = useCallback(() => setNotice(null), [])
   const closeDialog = useCallback(() => setDialog(null), [])
+  // La celebración se muestra una vez por victoria, hasta que termina sola.
+  const [celebrated, setCelebrated] = useState(null)
+  const endCelebration = useCallback(() => setCelebrated(change), [change])
+
+  // Cada cambio de la partida suena según lo que pasó (ver transitions.js).
+  // Levantar y el movimiento inválido los toca el tablero, que es donde se ven.
+  useEffect(() => {
+    if (change.type === 'new' || change.type === 'deal') play('deal')
+    else if (change.type === 'move') play('drop')
+    else if (change.type === 'undo') play('pick')
+    if (change.leaving.length > 0) play('run', 120)
+    if (change.won) play('win', 450)
+  }, [change, play])
 
   const handleDeal = () => {
     const check = canDeal(game)
     if (check.ok) deal()
     else if (check.reason === 'empty-column') {
+      play('invalid')
       setNotice({ text: 'No se puede repartir con columnas vacías.', id: Date.now() })
     }
   }
@@ -72,10 +91,18 @@ export default function App() {
             onTheme={() => setDialog('theme')}
             onStats={() => setDialog('stats')}
           />
-          <Board game={game} onMove={move} />
-          <Tray completed={game.completed} dealsLeft={dealsLeft(game)} onDeal={handleDeal} />
+          <Board game={game} change={change} theme={theme} onMove={move} onSound={play} />
+          <Tray
+            completed={game.completed}
+            dealsLeft={dealsLeft(game)}
+            onDeal={handleDeal}
+            muted={muted}
+            onToggleMuted={toggleMuted}
+          />
         </>
       )}
+
+      {change.won && celebrated !== change && <Celebration onDone={endCelebration} />}
 
       <Notice notice={notice} onDone={clearNotice} />
 
@@ -103,6 +130,8 @@ export default function App() {
           score={getScore(game)}
           moves={game.moves}
           elapsedMs={elapsedMs}
+          // Recién ganada, la ventana espera un momento para dejar ver la celebración.
+          delayed={change.won && celebrated !== change}
           onNewGame={() => setDialog('new-game')}
         />
       )}

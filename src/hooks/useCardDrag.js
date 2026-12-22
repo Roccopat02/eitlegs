@@ -7,7 +7,7 @@
 // en cada pixel.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { prefersReducedMotion } from '../components/motion.js'
+import { finishAnimations, prefersReducedMotion } from '../components/motion.js'
 
 const THRESHOLD = 6
 const RETURN_MS = 160
@@ -35,7 +35,8 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
   const [drag, setDrag] = useState(null)
   const overlayRef = useRef(null)
   const gesture = useRef(null)
-  const returning = useRef(false)
+  // La animación del grupo que vuelve a su lugar, mientras dura.
+  const returning = useRef(null)
 
   // Guardamos las funciones más recientes en una ref para que los listeners
   // de window, que se registran una sola vez, siempre llamen a la versión actual.
@@ -59,13 +60,12 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
     const finish = () => {
       gesture.current = null
       setDrag(null)
-      returning.current = false
+      returning.current = null
     }
 
     const returnToOrigin = (g) => {
       const el = overlayRef.current
       if (!el || prefersReducedMotion()) return finish()
-      returning.current = true
       const anim = el.animate(
         [
           { transform: `translate(${g.x}px, ${g.y}px)` },
@@ -73,8 +73,11 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
         ],
         { duration: RETURN_MS, easing: 'ease-out' },
       )
-      anim.onfinish = finish
-      anim.oncancel = finish
+      returning.current = anim
+      // Solo si sigue siendo la vuelta en curso (un toque nuevo pudo cortarla antes).
+      const done = () => returning.current === anim && finish()
+      anim.onfinish = done
+      anim.oncancel = done
     }
 
     const onMove = (e) => {
@@ -139,10 +142,19 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
 
   // useCallback mantiene la misma función entre dibujos (como useMemo, pero para funciones).
   const onPointerDown = useCallback((e) => {
-    if (gesture.current || returning.current) return // ya hay un dedo en juego
     if (e.pointerType === 'mouse' && e.button !== 0) return
+    if (returning.current) {
+      // Un grupo todavía vuelve a su lugar: se lo deja ahí ya, sin esperar.
+      returning.current = null
+      gesture.current = null
+      setDrag(null)
+    }
+    if (gesture.current) return // ya hay un dedo en juego
     const target = hitTest(e.target)
     const cardEl = target && target.index !== null ? e.target.closest('[data-index]') : null
+    // Si la carta se está animando (llegando del mazo, por ejemplo), se la deja
+    // en su lugar antes de medirla, así el arrastre sale de donde corresponde.
+    if (cardEl) finishAnimations(cardEl.closest('[data-col]'))
     gesture.current = {
       pointerId: e.pointerId,
       startX: e.clientX,

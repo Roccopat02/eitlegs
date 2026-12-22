@@ -4,6 +4,21 @@ export function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 }
 
+/**
+ * Termina en el acto las animaciones de un elemento y de todo lo que tiene
+ * adentro. Las animaciones son solo dibujo encima del estado real, así que
+ * terminarlas deja cada carta exactamente donde la partida dice.
+ */
+export function finishAnimations(element) {
+  for (const anim of element?.getAnimations?.({ subtree: true }) ?? []) {
+    try {
+      anim.finish()
+    } catch {
+      anim.cancel() // Una animación sin fin no se puede terminar: se corta.
+    }
+  }
+}
+
 /** Temblor corto sobre unos elementos para marcar un movimiento inválido. */
 export function shake(elements) {
   const reduced = prefersReducedMotion()

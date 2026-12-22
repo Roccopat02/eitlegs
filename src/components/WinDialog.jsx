@@ -1,9 +1,10 @@
 import { formatTime } from './format.js'
 import Modal from './Modal.jsx'
 
-export default function WinDialog({ score, moves, elapsedMs, onNewGame }) {
+/** delayed: aparece un momento después, para dejar ver la celebración. */
+export default function WinDialog({ score, moves, elapsedMs, delayed = false, onNewGame }) {
   return (
-    <Modal title="¡Ganaste!">
+    <Modal title="¡Ganaste!" className={delayed ? 'is-delayed' : ''}>
       <p>Completaste las 8 escaleras.</p>
       <dl className="win-stats">
         <dt>Puntaje</dt>

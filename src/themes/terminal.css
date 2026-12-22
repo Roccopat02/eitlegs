@@ -322,3 +322,65 @@
   background: var(--phosphor);
   text-shadow: none;
 }
+
+/* ---------- Animaciones ---------- */
+
+[data-theme='terminal'] {
+  --anim-ease: steps(4, end);
+}
+
+/* Celebración: el resultado se escribe como la salida de un comando. */
+[data-theme='terminal'] .celebration__piece {
+  display: none;
+}
+
+[data-theme='terminal'] .celebration__text {
+  left: 50%;
+  right: auto;
+  top: 20%;
+  transform: translateX(-50%);
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 18px;
+  font-size: 26px;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--screen);
+  border: 2px solid var(--phosphor);
+  box-shadow: var(--glow);
+}
+
+[data-theme='terminal'] .celebration__text > span {
+  clip-path: inset(0 100% 0 0);
+  animation: term-type 0.5s steps(20, end) forwards;
+}
+
+[data-theme='terminal'] .celebration__title {
+  color: var(--phosphor-bright);
+  animation-delay: 0.6s !important;
+}
+
+[data-theme='terminal'] .celebration__title::before {
+  content: 'OK: ';
+}
+
+[data-theme='terminal'] .celebration__sub {
+  animation-delay: 1s !important;
+}
+
+[data-theme='terminal'] .celebration__sub::after {
+  content: '_';
+  animation: term-blink 0.5s steps(1, end) infinite;
+}
+
+@keyframes term-type {
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes term-blink {
+  50% {
+    opacity: 0;
+  }
+}

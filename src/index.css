@@ -483,3 +483,98 @@ button {
   flex: 1 1 0;
   min-width: 0;
 }
+
+/* ---------- Sonido ---------- */
+
+.btn--icon {
+  display: grid;
+  place-items: center;
+  padding: 6px 8px;
+}
+
+/* Parlante dibujado en píxeles (10 × 8): siempre a escala entera. */
+.sound-icon {
+  display: block;
+  width: 20px;
+  height: 16px;
+}
+
+/* ---------- Animaciones ----------
+   Las de las cartas las arma src/hooks/useBoardAnimations.js; cada estilo
+   puede cambiar su ritmo con --anim-ease (por ejemplo, a saltos con steps()). */
+
+/* Escaleras que vuelan a la franja inferior: ya no son parte de la partida. */
+.column__leaving {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Celebración al ganar: encima del tablero y debajo de la ventana, sin tapar
+   los toques. Cada estilo dibuja las piezas y los textos a su manera. */
+.celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  overflow: hidden;
+  pointer-events: none;
+  animation: celebration-out 0.4s ease-in 2.8s forwards;
+}
+
+@keyframes celebration-out {
+  to {
+    opacity: 0;
+  }
+}
+
+.celebration__piece {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  display: block;
+}
+
+.celebration__text {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 26%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+}
+
+.celebration__text > span {
+  display: block;
+}
+
+/* La ventana de victoria espera a que la celebración se luzca un momento. */
+.modal-backdrop.is-delayed {
+  animation: modal-delayed 0.3s ease-out 1.2s backwards;
+}
+
+@keyframes modal-delayed {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop.is-delayed {
+    animation: none;
+  }
+
+  /* Con menos movimiento queda solo el texto, que aparece y se va. */
+  .celebration__piece {
+    display: none;
+  }
+
+  .celebration__text > span {
+    animation: none !important;
+    clip-path: none !important;
+  }
+}

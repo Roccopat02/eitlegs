@@ -5,6 +5,8 @@ import { isRed } from '../game/cards.js'
 import { cardName, rankLabel } from './cardLabels.js'
 import Suit from './Suit.jsx'
 
+// data-card identifica la carta para las animaciones; data-index (su lugar en
+// la columna) es lo que usan el arrastre y el toque.
 export default function Card({ card, top = 0, index, selected = false, hidden = false, onKeyTap }) {
   const style = { top: `${top}px` }
 
@@ -13,6 +15,7 @@ export default function Card({ card, top = 0, index, selected = false, hidden = 
       <div
         className={`card card--down${hidden ? ' is-hidden' : ''}`}
         style={style}
+        data-card={card.id}
         data-index={index}
         aria-label="Carta boca abajo"
       />
@@ -36,6 +39,7 @@ export default function Card({ card, top = 0, index, selected = false, hidden = 
     <div
       className={classes.join(' ')}
       style={style}
+      data-card={card.id}
       data-index={index}
       role="button"
       tabIndex={onKeyTap ? 0 : -1}
