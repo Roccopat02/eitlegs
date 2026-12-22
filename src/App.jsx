@@ -5,19 +5,28 @@ import Board from './components/Board.jsx'
 import Hud from './components/Hud.jsx'
 import NewGameDialog from './components/NewGameDialog.jsx'
 import Notice from './components/Notice.jsx'
+import StatsDialog from './components/StatsDialog.jsx'
+import ThemeDialog from './components/ThemeDialog.jsx'
 import Tray from './components/Tray.jsx'
 import WinDialog from './components/WinDialog.jsx'
 import { canDeal, canUndo, dealsLeft, getScore, hasStarted, isWon } from './game/game.js'
 import { useGame } from './hooks/useGame.js'
-import './themes/basico.css'
+import { useTheme } from './hooks/useTheme.js'
+import './themes/fonts.css'
+import './themes/pixel.css'
+import './themes/escritorio.css'
+import './themes/terminal.css'
+import './themes/arcade.css'
 
 export default function App() {
-  const { game, elapsedMs, newGame, move, deal, undo } = useGame()
+  const { game, elapsedMs, stats, newGame, move, deal, undo, clearStats } = useGame()
+  const [theme, setTheme] = useTheme()
   // useState guarda un valor propio del componente; al cambiarlo con su
   // función (setX), React vuelve a dibujar el componente con el valor nuevo.
-  const [choosing, setChoosing] = useState(false)
+  const [dialog, setDialog] = useState(null) // null, 'new-game', 'theme' o 'stats'
   const [notice, setNotice] = useState(null)
   const clearNotice = useCallback(() => setNotice(null), [])
+  const closeDialog = useCallback(() => setDialog(null), [])
 
   const handleDeal = () => {
     const check = canDeal(game)
@@ -29,7 +38,7 @@ export default function App() {
 
   const handleChoose = (difficulty) => {
     newGame(difficulty)
-    setChoosing(false)
+    setDialog(null)
   }
 
   // Ctrl+Z (o Cmd+Z) deshace.
@@ -47,18 +56,21 @@ export default function App() {
   const won = game !== null && isWon(game)
 
   return (
-    <div className="app" data-theme="basico">
+    <div className="app" data-theme={theme}>
       {game && (
         <>
           <Hud
             score={getScore(game)}
+            record={stats.byDifficulty[game.difficulty].bestScore}
             moves={game.moves}
             elapsedMs={elapsedMs}
             dealsLeft={dealsLeft(game)}
             runs={game.completed.length}
             canUndo={canUndo(game)}
             onUndo={undo}
-            onNewGame={() => setChoosing(true)}
+            onNewGame={() => setDialog('new-game')}
+            onTheme={() => setDialog('theme')}
+            onStats={() => setDialog('stats')}
           />
           <Board game={game} onMove={move} />
           <Tray completed={game.completed} dealsLeft={dealsLeft(game)} onDeal={handleDeal} />
@@ -67,20 +79,31 @@ export default function App() {
 
       <Notice notice={notice} onDone={clearNotice} />
 
-      {(game === null || choosing) && (
+      {dialog === 'theme' && <ThemeDialog current={theme} onChoose={setTheme} onClose={closeDialog} />}
+
+      {dialog === 'stats' && (
+        <StatsDialog
+          stats={stats}
+          initialDifficulty={game?.difficulty}
+          onClear={clearStats}
+          onClose={closeDialog}
+        />
+      )}
+
+      {(game === null || dialog === 'new-game') && (
         <NewGameDialog
           onChoose={handleChoose}
-          onCancel={game ? () => setChoosing(false) : undefined}
+          onCancel={game ? closeDialog : undefined}
           abandoning={game !== null && hasStarted(game) && !won}
         />
       )}
 
-      {won && !choosing && (
+      {won && dialog === null && (
         <WinDialog
           score={getScore(game)}
           moves={game.moves}
           elapsedMs={elapsedMs}
-          onNewGame={() => setChoosing(true)}
+          onNewGame={() => setDialog('new-game')}
         />
       )}
     </div>

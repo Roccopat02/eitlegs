@@ -1,0 +1,304 @@
+/* Escritorio años 90: ventana gris con bordes biselados, barra de título azul,
+   menú clásico, paño verde, cartas blancas y la tipografía del sistema.
+   La barra de datos baja al pie de la ventana, como una barra de estado. */
+
+[data-theme='escritorio'] {
+  --face: #c0c0c0;
+  --light: #ffffff;
+  --soft: #dfdfdf;
+  --shade: #808080;
+  --dark: #0a0a0a;
+  --navy: #000080;
+  --felt: #0b7a2e;
+  --red: #c80000;
+
+  --font: Tahoma, 'MS Sans Serif', 'Segoe UI', Geneva, Verdana, sans-serif;
+  --text: #000000;
+  --bg: var(--face);
+  --backdrop: rgba(0, 0, 0, 0.15);
+
+  /* Bisel en relieve y hundido, la base de todo el estilo. */
+  --raised: inset -1px -1px var(--dark), inset 1px 1px var(--light), inset -2px -2px var(--shade),
+    inset 2px 2px var(--soft);
+  --sunken: inset -1px -1px var(--light), inset 1px 1px var(--shade), inset -2px -2px var(--soft),
+    inset 2px 2px var(--dark);
+
+  font-size: 12px;
+  padding: 3px;
+  box-shadow: var(--raised);
+}
+
+[data-theme='escritorio'] .suit--spades {
+  -webkit-mask-image: url('./suits/clasico/spades.svg');
+  mask-image: url('./suits/clasico/spades.svg');
+}
+[data-theme='escritorio'] .suit--hearts {
+  -webkit-mask-image: url('./suits/clasico/hearts.svg');
+  mask-image: url('./suits/clasico/hearts.svg');
+}
+[data-theme='escritorio'] .suit--diamonds {
+  -webkit-mask-image: url('./suits/clasico/diamonds.svg');
+  mask-image: url('./suits/clasico/diamonds.svg');
+}
+[data-theme='escritorio'] .suit--clubs {
+  -webkit-mask-image: url('./suits/clasico/clubs.svg');
+  mask-image: url('./suits/clasico/clubs.svg');
+}
+
+/* ---------- Ventana: título, menú, paño y barra de estado ----------
+   display: contents deja que las partes de la barra superior se ubiquen
+   como hijas directas de la ventana, así los datos pueden ir al pie. */
+
+[data-theme='escritorio'] .hud {
+  display: contents;
+}
+
+[data-theme='escritorio'] .hud__bar {
+  order: 1;
+  gap: 4px;
+  padding: 3px 4px;
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--navy), #1084d0);
+}
+
+/* Ícono de la ventana: una cartita dibujada con CSS. */
+[data-theme='escritorio'] .hud__bar::before {
+  content: '';
+  flex: none;
+  width: 11px;
+  height: 14px;
+  background: #ffffff;
+  border: 1px solid var(--dark);
+  box-shadow: 2px -2px 0 -1px #ffffff, 2px -2px 0 0 var(--dark);
+  margin: 2px 3px 0 0;
+}
+
+[data-theme='escritorio'] .hud__title {
+  font-size: 12px;
+  font-weight: bold;
+}
+
+[data-theme='escritorio'] .hud__menu {
+  order: 2;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 1px 0;
+  border-bottom: 1px solid var(--shade);
+  box-shadow: 0 1px 0 var(--light);
+}
+
+[data-theme='escritorio'] .btn.btn--menu {
+  padding: 3px 8px;
+  background: none;
+  border: none;
+  box-shadow: none;
+  min-width: 0;
+}
+
+/* La primera letra subrayada, como los atajos de los menús de la época. */
+[data-theme='escritorio'] .btn--menu::first-letter {
+  text-decoration: underline;
+}
+
+[data-theme='escritorio'] .btn--menu:not(:disabled):hover,
+[data-theme='escritorio'] .btn--menu:not(:disabled):active,
+[data-theme='escritorio'] .btn--menu:focus-visible {
+  color: #ffffff;
+  background: var(--navy);
+  outline: none;
+}
+
+[data-theme='escritorio'] .btn--menu:disabled {
+  color: var(--shade);
+  text-shadow: 1px 1px var(--light);
+}
+
+[data-theme='escritorio'] .board {
+  order: 3;
+  margin: 2px 0 0;
+  padding: 8px 6px 0;
+  background: var(--felt);
+  box-shadow: inset 1px 1px var(--shade), inset 2px 2px var(--dark);
+}
+
+[data-theme='escritorio'] .tray {
+  order: 4;
+  background: var(--felt);
+}
+
+[data-theme='escritorio'] .hud__stats {
+  order: 5;
+  justify-content: flex-start;
+  gap: 2px;
+  padding-top: 2px;
+}
+
+[data-theme='escritorio'] .stat {
+  flex: 1 1 0;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 3px 4px;
+  box-shadow: inset 1px 1px var(--shade), inset -1px -1px var(--light);
+}
+
+[data-theme='escritorio'] .stat__label,
+[data-theme='escritorio'] .stat__value {
+  font-size: 11px;
+}
+
+[data-theme='escritorio'] .stat__value {
+  font-weight: bold;
+}
+
+/* En celular los datos van en dos líneas por casilla. */
+@media (max-width: 520px) {
+  [data-theme='escritorio'] .stat {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+}
+
+/* ---------- Botones ---------- */
+
+[data-theme='escritorio'] .btn {
+  min-width: 75px;
+  padding: 4px 10px;
+  color: #000000;
+  background: var(--face);
+  border: none;
+  border-radius: 0;
+  box-shadow: var(--raised);
+}
+
+[data-theme='escritorio'] .btn:not(:disabled):active,
+[data-theme='escritorio'] .btn.is-current {
+  box-shadow: var(--sunken);
+}
+
+[data-theme='escritorio'] .btn:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -4px;
+}
+
+[data-theme='escritorio'] .btn:disabled {
+  color: var(--shade);
+  text-shadow: 1px 1px var(--light);
+}
+
+/* ---------- Cartas ---------- */
+
+[data-theme='escritorio'] .card {
+  border-radius: 3px;
+}
+
+[data-theme='escritorio'] .card--up,
+[data-theme='escritorio'] .mini--run {
+  background: #ffffff;
+  border: 1px solid #000000;
+}
+
+[data-theme='escritorio'] .card__rank,
+[data-theme='escritorio'] .mini__rank {
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: bold;
+}
+
+[data-theme='escritorio'] .card.is-red,
+[data-theme='escritorio'] .mini--run.is-red {
+  color: var(--red);
+}
+
+[data-theme='escritorio'] .card.is-black,
+[data-theme='escritorio'] .mini--run.is-black {
+  color: #000000;
+}
+
+/* Selección con colores invertidos, como se marcaba antes. */
+[data-theme='escritorio'] .card.is-selected {
+  filter: invert(1);
+}
+
+[data-theme='escritorio'] .card:focus-visible {
+  outline: 1px dotted #000000;
+  outline-offset: -3px;
+}
+
+[data-theme='escritorio'] .column:focus-visible,
+[data-theme='escritorio'] .stock:focus-visible {
+  outline: 1px dotted #ffffff;
+  outline-offset: 2px;
+}
+
+[data-theme='escritorio'] .card--down,
+[data-theme='escritorio'] .mini--back {
+  background-color: #1f45b0;
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 3px, rgba(255, 255, 255, 0.35) 3px 4px),
+    repeating-linear-gradient(-45deg, transparent 0 3px, rgba(255, 255, 255, 0.35) 3px 4px);
+  border: 1px solid #000000;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 2px #ffffff;
+}
+
+[data-theme='escritorio'] .column__slot,
+[data-theme='escritorio'] .mini--empty {
+  border: 1px solid rgba(0, 0, 0, 0.45);
+  border-radius: 3px;
+  box-shadow: inset 1px 1px rgba(255, 255, 255, 0.2);
+}
+
+[data-theme='escritorio'] .drag-group .card {
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='escritorio'] .tray__runs .mini {
+  border-radius: 3px;
+}
+
+/* ---------- Ventanas y avisos ---------- */
+
+[data-theme='escritorio'] .modal {
+  padding: 3px;
+  background: var(--face);
+  box-shadow: var(--raised), 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='escritorio'] .modal__title {
+  margin: 0;
+  padding: 3px 6px;
+  font-size: 12px;
+  font-weight: bold;
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--navy), #1084d0);
+}
+
+[data-theme='escritorio'] .modal__body {
+  padding: 12px 10px 8px;
+}
+
+[data-theme='escritorio'] .modal__warning {
+  font-weight: bold;
+}
+
+[data-theme='escritorio'] .btn__main {
+  font-weight: bold;
+}
+
+[data-theme='escritorio'] .win-stats dd {
+  font-weight: bold;
+}
+
+[data-theme='escritorio'] .notice {
+  color: #000000;
+  background: #ffffe1;
+  border: 1px solid #000000;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Estadísticas: la pestaña elegida queda hundida (como .is-current). */
+[data-theme='escritorio'] .btn--tab {
+  min-width: 0;
+}

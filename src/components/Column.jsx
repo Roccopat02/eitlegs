@@ -1,13 +1,13 @@
 import Card from './Card.jsx'
-import { columnOffsets } from './layout.js'
+import { columnLayout } from './layout.js'
 
 /**
  * selectedFrom: índice desde el que las cartas están seleccionadas (o null).
  * hiddenFrom: índice desde el que se ocultan porque se están arrastrando (o null).
  * onKeyTap(target): para jugar con teclado (Enter o espacio).
  */
-export default function Column({ column, col, cardH, maxHeight, selectedFrom, hiddenFrom, onKeyTap }) {
-  const offsets = columnOffsets(column, cardH, maxHeight)
+export default function Column({ column, col, metrics, maxHeight, selectedFrom, hiddenFrom, onKeyTap }) {
+  const { offsets, labels } = columnLayout(column, metrics, maxHeight)
   const label = column.length === 0 ? `Columna ${col + 1}, vacía` : `Columna ${col + 1}`
 
   const handleEmptyKey = (e) => {
@@ -19,7 +19,7 @@ export default function Column({ column, col, cardH, maxHeight, selectedFrom, hi
 
   return (
     <div
-      className="column"
+      className={`column labels-${labels}`}
       data-col={col}
       role="group"
       aria-label={label}

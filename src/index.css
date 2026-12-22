@@ -1,5 +1,7 @@
-/* Estructura común a todos los estilos. Acá no hay colores ni tipografías:
-   todo sale de variables que define cada archivo de src/themes/. */
+/* Estructura común a todos los estilos: posiciones y medidas, sin colores ni
+   tipografías. Cada archivo de src/themes/ define sus variables y su aspecto.
+   Las medidas de las cartas (--card-w, --card-h, --row-h, --stack-h) las pone
+   el tablero según el tamaño de la pantalla. */
 
 *,
 *::before,
@@ -22,6 +24,7 @@ body {
 
 button {
   font: inherit;
+  color: inherit;
 }
 
 .app {
@@ -35,39 +38,67 @@ button {
   background: var(--bg);
 }
 
-/* ---------- Barra superior ---------- */
+/* ---------- Palos ----------
+   Cada estilo elige la forma con mask-image; acá solo el tamaño y el color. */
+
+.suit {
+  display: inline-block;
+  flex: none;
+  width: var(--suit-size, 1em);
+  height: var(--suit-size, 1em);
+  background-color: currentColor;
+  -webkit-mask: center / contain no-repeat;
+  mask: center / contain no-repeat;
+}
+
+/* ---------- Barra superior ----------
+   En celular: título, botones y datos en tres filas. En pantallas anchas se juntan. */
 
 .hud {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-areas: 'bar' 'menu' 'stats';
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 6px 12px;
-  padding: 6px 10px;
-  background: var(--panel-bg);
-  border-bottom: var(--panel-border);
+  gap: 4px 12px;
+  padding: 6px 8px;
+}
+
+.hud__bar {
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  min-width: 0;
 }
 
 .hud__title {
   margin: 0;
   font-size: 1rem;
+  white-space: nowrap;
+}
+
+.hud__menu {
+  grid-area: menu;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .hud__stats {
+  grid-area: stats;
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  flex: 1;
+  justify-content: space-between;
+  gap: 4px 10px;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
-  line-height: 1.1;
+  min-width: 0;
+  line-height: 1.15;
 }
 
 .stat__label {
   font-size: 0.7rem;
-  opacity: 0.8;
 }
 
 .stat__value {
@@ -75,27 +106,57 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
-.hud__actions {
-  display: flex;
-  gap: 6px;
+/* El récord lo muestra solo el estilo arcade. */
+.stat--record {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .hud {
+    grid-template-areas: 'bar menu' 'stats stats';
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hud__menu {
+    justify-content: flex-end;
+  }
+
+  .hud__stats {
+    justify-content: flex-start;
+    gap: 4px 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hud {
+    grid-template-areas: 'bar stats menu';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
 }
 
 .btn {
   cursor: pointer;
   padding: 6px 12px;
-  color: var(--button-text);
-  background: var(--button-bg);
-  border: var(--button-border);
-  border-radius: var(--button-radius);
+}
+
+/* En pantallas angostas algunos botones usan un texto más corto para que
+   entren todos en una fila. */
+.label-short {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .label-long {
+    display: none;
+  }
+
+  .label-short {
+    display: inline;
+  }
 }
 
 .btn:disabled {
   cursor: default;
-  opacity: 0.5;
-}
-
-.btn:not(:disabled):active {
-  background: var(--button-bg-active);
 }
 
 /* ---------- Tablero ---------- */
@@ -128,8 +189,6 @@ button {
   position: absolute;
   inset: 0 0 auto;
   height: var(--card-h);
-  border: var(--slot-border);
-  border-radius: var(--card-radius);
 }
 
 /* ---------- Cartas ---------- */
@@ -139,28 +198,12 @@ button {
   left: 0;
   width: var(--card-w);
   height: var(--card-h);
-  border-radius: var(--card-radius);
+  overflow: hidden;
   cursor: default;
 }
 
-.card--down {
-  background: var(--card-back);
-  border: var(--card-back-border);
-}
-
 .card--up {
-  background: var(--card-bg);
-  border: var(--card-border);
-  box-shadow: var(--card-shadow);
   cursor: grab;
-}
-
-.card.is-red {
-  color: var(--card-red);
-}
-
-.card.is-black {
-  color: var(--card-black);
 }
 
 .card.is-hidden {
@@ -168,51 +211,85 @@ button {
 }
 
 .card.is-selected {
-  outline: 3px solid var(--select-color);
-  outline-offset: -1px;
   z-index: 1;
 }
 
-.card:focus-visible {
-  outline: 3px dashed var(--select-color);
-  outline-offset: 1px;
+/* La etiqueta (valor y palo) es lo que asoma cuando otra carta la tapa.
+   --rank-k ajusta el tamaño a cada tipografía: las anchas usan menos de 1. */
+.card__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--row-h);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 calc(var(--card-w) * 0.06);
+  line-height: 1;
+  white-space: nowrap;
 }
 
-.card__corner {
-  position: absolute;
-  top: 2px;
-  left: 3px;
-  display: flex;
-  align-items: baseline;
-  gap: 1px;
-  font-size: calc(var(--card-w) * 0.24);
-  line-height: 1;
-  font-weight: bold;
+.card__rank {
+  font-size: var(--rank-size);
+}
+
+.card__suit {
+  --suit-size: var(--label-suit-size);
 }
 
 .card__center {
   position: absolute;
-  inset: 25% 0 0;
+  inset: var(--row-h) 0 0;
   display: grid;
   place-items: center;
-  font-size: calc(var(--card-w) * 0.5);
-  line-height: 1;
 }
 
-/* Cartas angostas (celular): solo valor y palo, más grandes. */
-.board.is-compact .card__corner {
-  top: 1px;
-  left: 1px;
-  right: 1px;
+.card__center .suit {
+  --suit-size: var(--center-suit-size);
+}
+
+/* PC: cartas anchas, valor y palo arriba a la izquierda y un palo grande al centro. */
+.card {
+  --rank-size: calc(var(--card-w) * 0.22 * var(--rank-k, 1));
+  --label-suit-size: calc(var(--card-w) * 0.18);
+  --center-suit-size: calc(var(--card-w) * 0.5);
+}
+
+/* Celular, columna larga: valor y palo en una fila, centrados. */
+.is-compact .card {
+  --rank-size: calc(var(--card-w) * 0.38 * var(--rank-k, 1));
+  --label-suit-size: calc(var(--card-w) * 0.3);
+  --center-suit-size: calc(var(--card-w) * 0.55);
+}
+
+.is-compact .card__label {
   justify-content: center;
-  gap: 0;
-  font-size: calc(var(--card-w) * 0.36);
-  letter-spacing: -0.05em;
+  gap: 1px;
+  padding: 0;
 }
 
-.board.is-compact .card__center {
-  inset: 35% 0 0;
-  font-size: calc(var(--card-w) * 0.6);
+/* Celular, columna con lugar: el palo debajo del valor, los dos grandes. */
+.labels-stack .card {
+  --rank-size: calc(var(--card-w) * 0.5 * var(--rank-k, 1));
+  --label-suit-size: calc(var(--card-w) * 0.4);
+  /* Con cartas bajas, el palo del centro se achica para no quedar cortado. */
+  --center-suit-size: max(0px, min(calc(var(--card-w) * 0.55), calc(var(--card-h) - var(--stack-h) - 4px)));
+}
+
+.labels-stack .card__label {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  height: var(--stack-h);
+}
+
+.labels-stack .card__center {
+  inset: var(--stack-h) 0 0;
+}
+
+.card__rank.is-wide {
+  letter-spacing: -0.06em;
 }
 
 /* El grupo que se arrastra: fijo en la pantalla y transparente al puntero,
@@ -228,7 +305,6 @@ button {
 }
 
 .drag-group .card {
-  box-shadow: var(--drag-shadow);
   cursor: grabbing;
 }
 
@@ -239,7 +315,7 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 6px 10px;
+  padding: 6px 8px;
 }
 
 .tray__runs {
@@ -251,35 +327,19 @@ button {
 }
 
 .mini {
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   width: 30px;
   height: 42px;
-  border-radius: var(--card-radius);
-  font-size: 0.75rem;
-  font-weight: bold;
+  line-height: 1;
+  --suit-size: 12px;
 }
 
-.mini--empty {
-  border: var(--slot-border);
-}
-
-.mini--run {
-  background: var(--card-bg);
-  border: var(--card-border);
-}
-
-.mini--run.is-red {
-  color: var(--card-red);
-}
-
-.mini--run.is-black {
-  color: var(--card-black);
-}
-
-.mini--back {
-  background: var(--card-back);
-  border: var(--card-back-border);
+.mini__rank {
+  font-size: 0.8rem;
 }
 
 .stock {
@@ -298,16 +358,32 @@ button {
   margin-left: -20px;
 }
 
-.stock:focus-visible {
-  outline: 3px dashed var(--select-color);
-  outline-offset: 2px;
+@media (min-width: 900px) and (min-height: 600px) {
+  .mini {
+    width: 44px;
+    height: 62px;
+    gap: 4px;
+    --suit-size: 18px;
+  }
+
+  .mini__rank {
+    font-size: 1rem;
+  }
+
+  .stock .mini--back + .mini--back {
+    margin-left: -32px;
+  }
 }
 
 @media (max-width: 420px) {
   .mini {
     width: 24px;
     height: 34px;
-    font-size: 0.65rem;
+    --suit-size: 10px;
+  }
+
+  .mini__rank {
+    font-size: 0.7rem;
   }
 
   .stock .mini--back + .mini--back {
@@ -329,15 +405,13 @@ button {
 
 .modal {
   width: min(100%, 360px);
+  max-height: 100%;
+  overflow: auto;
   padding: 16px;
-  color: var(--modal-text);
-  background: var(--modal-bg);
-  border: var(--modal-border);
-  border-radius: var(--modal-radius);
 }
 
 .modal__title {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   font-size: 1.2rem;
 }
 
@@ -345,18 +419,14 @@ button {
   margin: 0 0 10px;
 }
 
-.modal__warning {
-  font-weight: bold;
-}
-
 .modal__actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
-.difficulty-list {
+.option-list {
   display: grid;
   gap: 8px;
 }
@@ -365,29 +435,25 @@ button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  gap: 4px;
+  width: 100%;
   padding: 10px 14px;
   text-align: left;
 }
 
-.btn__main {
-  font-weight: bold;
-}
-
 .btn__detail {
   font-size: 0.8rem;
-  opacity: 0.85;
 }
 
 .win-stats {
   display: grid;
   grid-template-columns: auto auto;
-  gap: 4px 16px;
+  gap: 6px 16px;
   margin: 0;
 }
 
 .win-stats dd {
   margin: 0;
-  font-weight: bold;
   text-align: right;
 }
 
@@ -402,8 +468,18 @@ button {
 
 .notice {
   padding: 8px 14px;
-  color: var(--notice-text);
-  background: var(--notice-bg);
-  border-radius: var(--button-radius);
   white-space: nowrap;
+}
+
+/* ---------- Estadísticas ---------- */
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.btn--tab {
+  flex: 1 1 0;
+  min-width: 0;
 }

@@ -8,7 +8,7 @@ import { useCardDrag } from '../hooks/useCardDrag.js'
 import { useElementSize } from '../hooks/useElementSize.js'
 import Card from './Card.jsx'
 import Column from './Column.jsx'
-import { boardMetrics, columnOffsets } from './layout.js'
+import { boardMetrics, columnLayout } from './layout.js'
 import { shake } from './motion.js'
 
 function Board({ game, onMove }) {
@@ -54,18 +54,27 @@ function Board({ game, onMove }) {
     },
   })
 
-  const { cardW, cardH, gap } = boardMetrics(width, height)
+  const metrics = boardMetrics(width, height)
+  const { cardW, cardH, gap, upGaps } = metrics
   const measured = width > 0 && height > 0
-  const style = { '--card-w': `${cardW}px`, '--card-h': `${cardH}px`, '--col-gap': `${gap}px` }
+  // Variables CSS con las medidas: los estilos dimensionan todo a partir de acá.
+  const style = {
+    '--card-w': `${cardW}px`,
+    '--card-h': `${cardH}px`,
+    '--col-gap': `${gap}px`,
+    '--row-h': `${upGaps.row}px`,
+    '--stack-h': `${upGaps.stack ?? upGaps.row}px`,
+  }
 
   const dragColumn = drag ? game.columns[drag.col] : null
-  const dragOffsets = dragColumn ? columnOffsets(dragColumn, cardH, height) : []
+  const dragLayout = dragColumn ? columnLayout(dragColumn, metrics, height) : null
+  const dragOffsets = dragLayout?.offsets ?? []
   const dragGroup = dragColumn ? dragColumn.slice(drag.index) : []
 
   return (
     <div
       ref={boardRef}
-      className={`board${cardW < 56 ? ' is-compact' : ''}`}
+      className={`board${metrics.compact ? ' is-compact' : ''}`}
       style={style}
       onPointerDown={onPointerDown}
     >
@@ -76,7 +85,7 @@ function Board({ game, onMove }) {
               key={col}
               col={col}
               column={column}
-              cardH={cardH}
+              metrics={metrics}
               maxHeight={height}
               selectedFrom={selection?.col === col ? selection.index : null}
               hiddenFrom={drag?.col === col ? drag.index : null}
@@ -87,7 +96,7 @@ function Board({ game, onMove }) {
       )}
 
       {dragGroup.length > 0 && (
-        <div className="drag-group" ref={overlayRef} aria-hidden="true">
+        <div className={`drag-group labels-${dragLayout.labels}`} ref={overlayRef} aria-hidden="true">
           {dragGroup.map((card, i) => (
             <Card
               key={card.id}

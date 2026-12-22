@@ -2,7 +2,8 @@
 // entrada) y devuelve JSX, la descripción de lo que se dibuja.
 
 import { isRed } from '../game/cards.js'
-import { SUIT_SYMBOLS, cardName, rankLabel } from './cardLabels.js'
+import { cardName, rankLabel } from './cardLabels.js'
+import Suit from './Suit.jsx'
 
 export default function Card({ card, top = 0, index, selected = false, hidden = false, onKeyTap }) {
   const style = { top: `${top}px` }
@@ -22,7 +23,7 @@ export default function Card({ card, top = 0, index, selected = false, hidden = 
   const classes = ['card', 'card--up', `suit-${card.suit}`, color]
   if (selected) classes.push('is-selected')
   if (hidden) classes.push('is-hidden')
-  const symbol = SUIT_SYMBOLS[card.suit]
+  const rank = rankLabel(card.rank)
 
   const handleKey = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -42,12 +43,13 @@ export default function Card({ card, top = 0, index, selected = false, hidden = 
       aria-pressed={selected}
       onKeyDown={onKeyTap ? handleKey : undefined}
     >
-      <span className="card__corner" aria-hidden="true">
-        <span className="card__rank">{rankLabel(card.rank)}</span>
-        <span className="card__suit">{symbol}</span>
+      {/* La etiqueta es lo que asoma cuando otra carta la tapa. */}
+      <span className="card__label" aria-hidden="true">
+        <span className={`card__rank${rank.length > 1 ? ' is-wide' : ''}`}>{rank}</span>
+        <Suit suit={card.suit} className="card__suit" />
       </span>
       <span className="card__center" aria-hidden="true">
-        {symbol}
+        <Suit suit={card.suit} />
       </span>
     </div>
   )

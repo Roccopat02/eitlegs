@@ -1,10 +1,5 @@
+import { DIFFICULTY_OPTIONS as OPTIONS } from './difficulties.js'
 import Modal from './Modal.jsx'
-
-const OPTIONS = [
-  { id: 'easy', name: 'Fácil', detail: '1 palo: picas' },
-  { id: 'medium', name: 'Media', detail: '2 palos: picas y corazones' },
-  { id: 'hard', name: 'Difícil', detail: 'Los 4 palos' },
-]
 
 /** onCancel es opcional: la primera vez no hay partida a la que volver. */
 export default function NewGameDialog({ onChoose, onCancel, abandoning }) {
@@ -12,7 +7,7 @@ export default function NewGameDialog({ onChoose, onCancel, abandoning }) {
     <Modal title="Nueva partida" onClose={onCancel}>
       <p>Elegí la dificultad.</p>
       {abandoning && <p className="modal__warning">La partida actual se va a abandonar.</p>}
-      <div className="difficulty-list">
+      <div className="option-list">
         {OPTIONS.map((option, i) => (
           <button
             key={option.id}

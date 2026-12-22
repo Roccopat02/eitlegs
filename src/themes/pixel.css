@@ -1,0 +1,302 @@
+/* Pixel art 8/16 bits: paleta corta de violetas, naranjas y crema, bordes
+   gruesos sin suavizar y palos dibujados con píxeles (grilla de 7 × 7).
+   Los tamaños se redondean a múltiplos del píxel del dibujo para que se vea nítido. */
+
+[data-theme='pixel'] {
+  --ink: #1d0b2e;
+  --violet-dark: #3b1a5c;
+  --violet: #5e2d8c;
+  --violet-light: #8a4fc2;
+  --orange: #f28c28;
+  --orange-dark: #c4541c;
+  --orange-light: #ffc078;
+  --red: #d9381e;
+  --cream: #fff1d6;
+  --cream-dark: #e8cfa0;
+  --yellow: #ffd23f;
+
+  --font: 'Press Start 2P', monospace;
+  --text: var(--cream);
+  --bg: var(--violet-dark) repeating-conic-gradient(#341650 0 25%, var(--violet-dark) 0 50%) 0 0 / 4px 4px;
+  --backdrop: rgba(29, 11, 46, 0.7);
+  --rank-k: 0.75; /* la Press Start 2P es ancha: cada letra mide 1 em */
+
+  font-size: 8px;
+  line-height: 1.5;
+  -webkit-font-smoothing: none;
+}
+
+[data-theme='pixel'] .suit--spades {
+  -webkit-mask-image: url('./suits/pixel/spades.svg');
+  mask-image: url('./suits/pixel/spades.svg');
+}
+[data-theme='pixel'] .suit--hearts {
+  -webkit-mask-image: url('./suits/pixel/hearts.svg');
+  mask-image: url('./suits/pixel/hearts.svg');
+}
+[data-theme='pixel'] .suit--diamonds {
+  -webkit-mask-image: url('./suits/pixel/diamonds.svg');
+  mask-image: url('./suits/pixel/diamonds.svg');
+}
+[data-theme='pixel'] .suit--clubs {
+  -webkit-mask-image: url('./suits/pixel/clubs.svg');
+  mask-image: url('./suits/pixel/clubs.svg');
+}
+
+/* Palos en múltiplos de 7 px y letras en múltiplos de 4 px: sin bordes borrosos. */
+@supports (width: round(1px, 1px)) {
+  [data-theme='pixel'] .suit {
+    width: max(7px, round(var(--suit-size, 14px), 7px));
+    height: max(7px, round(var(--suit-size, 14px), 7px));
+  }
+
+  /* El del centro, siempre hacia abajo: mejor más chico que cortado. */
+  [data-theme='pixel'] .card__center .suit {
+    width: round(down, var(--suit-size), 7px);
+    height: round(down, var(--suit-size), 7px);
+  }
+
+  [data-theme='pixel'] .card__rank {
+    font-size: max(8px, round(down, var(--rank-size), 4px));
+  }
+}
+
+/* ---------- Barra superior ---------- */
+
+[data-theme='pixel'] .hud {
+  padding: 8px;
+  background: var(--violet);
+  border-bottom: 4px solid var(--ink);
+  box-shadow: inset 0 -4px 0 var(--violet-light);
+}
+
+[data-theme='pixel'] .hud__title {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--orange);
+  text-shadow: 2px 2px 0 var(--ink);
+  text-transform: uppercase;
+}
+
+[data-theme='pixel'] .stat__label {
+  font-size: 8px;
+  color: var(--cream-dark);
+}
+
+[data-theme='pixel'] .stat__value {
+  font-size: 12px;
+  color: var(--yellow);
+  text-shadow: 2px 2px 0 var(--ink);
+}
+
+[data-theme='pixel'] .btn {
+  padding: 8px 8px 6px;
+  font-size: 8px;
+  color: var(--ink);
+  background: var(--orange);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow:
+    inset -2px -2px 0 var(--orange-dark),
+    inset 2px 2px 0 var(--orange-light),
+    0 2px 0 var(--ink);
+}
+
+[data-theme='pixel'] .btn:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow:
+    inset 2px 2px 0 var(--orange-dark),
+    0 0 0 var(--ink);
+}
+
+[data-theme='pixel'] .btn:disabled {
+  color: var(--violet);
+  background: var(--violet-light);
+  box-shadow: inset -2px -2px 0 var(--violet), 0 2px 0 var(--ink);
+}
+
+[data-theme='pixel'] .btn:focus-visible,
+[data-theme='pixel'] .stock:focus-visible,
+[data-theme='pixel'] .column:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+
+/* Las cartas recortan sus esquinas (clip-path), que taparía un contorno externo. */
+[data-theme='pixel'] .card:focus-visible {
+  outline: none;
+  border-color: var(--orange);
+}
+
+@media (min-width: 640px) {
+  [data-theme='pixel'] .hud__title {
+    font-size: 16px;
+  }
+
+  [data-theme='pixel'] .btn {
+    padding: 10px 12px 8px;
+    font-size: 12px;
+  }
+
+  [data-theme='pixel'] .stat__value {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Cartas ----------
+   Esquinas recortadas un píxel, como un rectángulo dibujado a mano. */
+
+[data-theme='pixel'] .card,
+[data-theme='pixel'] .column__slot,
+[data-theme='pixel'] .mini {
+  clip-path: polygon(
+    2px 0, calc(100% - 2px) 0, 100% 2px, 100% calc(100% - 2px),
+    calc(100% - 2px) 100%, 2px 100%, 0 calc(100% - 2px), 0 2px
+  );
+}
+
+[data-theme='pixel'] .card--up {
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  box-shadow: inset -2px -2px 0 var(--cream-dark);
+}
+
+[data-theme='pixel'] .card.is-red,
+[data-theme='pixel'] .mini--run.is-red {
+  color: var(--red);
+}
+
+[data-theme='pixel'] .card.is-black,
+[data-theme='pixel'] .mini--run.is-black {
+  color: var(--ink);
+}
+
+[data-theme='pixel'] .card.is-selected {
+  background: var(--yellow);
+  border-color: var(--orange-dark);
+  box-shadow: inset -2px -2px 0 var(--orange);
+}
+
+[data-theme='pixel'] .card--down,
+[data-theme='pixel'] .mini--back {
+  background: repeating-conic-gradient(var(--violet-light) 0 25%, var(--violet) 0 50%) 2px 2px / 6px 6px;
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--orange);
+}
+
+[data-theme='pixel'] .card__label {
+  padding-top: 2px;
+}
+
+/* En celular con el palo debajo, el valor va más grande; el "10" (dos letras
+   de 1 em) se achica para entrar en el ancho de la carta. */
+[data-theme='pixel'] .labels-stack .card {
+  --rank-k: 1;
+}
+
+[data-theme='pixel'] .is-compact .card__rank.is-wide {
+  font-size: max(8px, round(down, calc(var(--rank-size) * 0.75), 4px));
+  letter-spacing: -1px;
+}
+
+[data-theme='pixel'] .column__slot {
+  border: 2px dashed var(--violet-light);
+  background: rgba(29, 11, 46, 0.35);
+}
+
+[data-theme='pixel'] .drag-group {
+  filter: drop-shadow(4px 4px 0 rgba(29, 11, 46, 0.6));
+}
+
+/* ---------- Franja inferior ---------- */
+
+[data-theme='pixel'] .tray {
+  background: var(--violet);
+  border-top: 4px solid var(--ink);
+}
+
+[data-theme='pixel'] .mini--run {
+  background: var(--cream);
+  border: 2px solid var(--ink);
+}
+
+[data-theme='pixel'] .mini__rank {
+  font-size: 8px;
+}
+
+[data-theme='pixel'] .mini--empty {
+  border: 2px dashed var(--violet-light);
+}
+
+[data-theme='pixel'] .stock:focus-visible {
+  outline-offset: 4px;
+}
+
+/* ---------- Ventanas y avisos ---------- */
+
+[data-theme='pixel'] .modal {
+  color: var(--ink);
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: inset -4px -4px 0 var(--cream-dark), 8px 8px 0 var(--ink);
+  font-size: 8px;
+  line-height: 1.8;
+}
+
+[data-theme='pixel'] .modal__title {
+  font-size: 12px;
+  font-weight: normal;
+  color: var(--violet);
+  text-transform: uppercase;
+}
+
+[data-theme='pixel'] .modal__warning {
+  color: var(--red);
+}
+
+[data-theme='pixel'] .btn--big {
+  padding: 12px 12px 10px 28px;
+  position: relative;
+}
+
+[data-theme='pixel'] .btn__main {
+  font-size: 12px;
+}
+
+/* Flecha de cursor, como en los menús de consola. */
+[data-theme='pixel'] .btn.is-current::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 13px;
+  width: 8px;
+  height: 12px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+[data-theme='pixel'] .win-stats dd {
+  color: var(--violet);
+}
+
+[data-theme='pixel'] .notice {
+  color: var(--cream);
+  background: var(--ink);
+  border: 2px solid var(--orange);
+  box-shadow: 4px 4px 0 rgba(29, 11, 46, 0.6);
+}
+
+[data-theme='pixel'] .btn__detail {
+  font-size: 8px;
+  line-height: 1.6;
+}
+
+/* Estadísticas: la pestaña elegida se ilumina en amarillo. */
+[data-theme='pixel'] .btn--tab.is-current {
+  background: var(--yellow);
+}
+
+[data-theme='pixel'] .btn--danger:not(:disabled) {
+  color: var(--cream);
+  background: var(--red);
+}

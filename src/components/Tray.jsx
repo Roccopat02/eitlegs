@@ -1,7 +1,7 @@
 // Franja inferior: escaleras retiradas a la izquierda y mazo a la derecha.
 
 import { TOTAL_RUNS, isRed } from '../game/cards.js'
-import { SUIT_SYMBOLS } from './cardLabels.js'
+import Suit from './Suit.jsx'
 
 export default function Tray({ completed, dealsLeft, onDeal }) {
   const slots = Array.from({ length: TOTAL_RUNS }, (_, i) => completed[i] ?? null)
@@ -12,9 +12,10 @@ export default function Tray({ completed, dealsLeft, onDeal }) {
         {slots.map((suit, i) => (
           <li key={i} className={`mini${suit ? ` mini--run ${isRed(suit) ? 'is-red' : 'is-black'}` : ' mini--empty'}`}>
             {suit && (
-              <span aria-hidden="true">
-                K{SUIT_SYMBOLS[suit]}
-              </span>
+              <>
+                <span className="mini__rank" aria-hidden="true">K</span>
+                <Suit suit={suit} className="mini__suit" />
+              </>
             )}
           </li>
         ))}

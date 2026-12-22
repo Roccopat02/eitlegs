@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest'
+import { newGame } from '../game/game.js'
+import { emptyStats, syncStats } from '../game/stats.js'
+import { playRandom } from '../game/testPlay.js'
+import { GAME_KEY, STATS_KEY, loadSession, loadStats, saveSession, saveStats } from './storage.js'
+
+/**
+ * localStorage de mentira, con un límite de caracteres como el de verdad
+ * (se puede cambiar después con storage.quota). Al pasarse tira el mismo
+ * error que el navegador.
+ */
+function fakeStorage(quota = Infinity) {
+  const items = new Map()
+  const used = () => [...items].reduce((sum, [k, v]) => sum + k.length + v.length, 0)
+  return {
+    quota,
+    used,
+    getItem: (key) => (items.has(key) ? items.get(key) : null),
+    setItem(key, value) {
+      const text = String(value)
+      const before = items.get(key)
+      items.set(key, text)
+      if (used() > this.quota) {
+        if (before === undefined) items.delete(key)
+        else items.set(key, before)
+        const error = new Error('Sin lugar')
+        error.name = 'QuotaExceededError'
+        throw error
+      }
+    },
+    removeItem: (key) => items.delete(key),
+  }
+}
+
+/** localStorage que no deja hacer nada (como en algunos modos privados). */
+const blockedStorage = {
+  getItem() {
+    throw new Error('SecurityError')
+  },
+  setItem() {
+    throw new Error('SecurityError')
+  },
+  removeItem() {
+    throw new Error('SecurityError')
+  },
+}
+
+describe('guardado de la partida', () => {
+  it('guarda y vuelve a leer la partida con su tiempo e historial', () => {
+    const storage = fakeStorage()
+    const game = playRandom({ seed: 3, steps: 150 })
+    expect(saveSession({ game, elapsedMs: 42_000 }, { storage })).toBe(game.history.length)
+    expect(loadSession(storage)).toEqual({ game, elapsedMs: 42_000 })
+  })
+
+  it('sin nada guardado devuelve null', () => {
+    expect(loadSession(fakeStorage())).toBeNull()
+  })
+
+  it('con JSON roto devuelve null', () => {
+    const storage = fakeStorage()
+    storage.setItem(GAME_KEY, '{"v":1,"difficulty":')
+    expect(loadSession(storage)).toBeNull()
+  })
+
+  it('con datos que no son una partida devuelve null', () => {
+    const storage = fakeStorage()
+    storage.setItem(GAME_KEY, JSON.stringify({ v: 1, hola: 'mundo' }))
+    expect(loadSession(storage)).toBeNull()
+  })
+
+  it('sin localStorage (o bloqueado) no se rompe', () => {
+    const session = { game: newGame('easy', 1), elapsedMs: 0 }
+    expect(loadSession(null)).toBeNull()
+    expect(loadSession(blockedStorage)).toBeNull()
+    expect(saveSession(session, { storage: null })).toBe(-1)
+    expect(saveSession(session, { storage: blockedStorage })).toBe(-1)
+  })
+})
+
+describe('localStorage lleno', () => {
+  const game = playRandom({ difficulty: 'hard', seed: 8, steps: 400 })
+  const session = { game, elapsedMs: 1000 }
+  const fullSize = GAME_KEY.length + JSON.stringify(loadableData()).length
+
+  function loadableData() {
+    // Tamaño de la partida guardada completa, para armar límites a medida.
+    const storage = fakeStorage()
+    saveSession(session, { storage })
+    return JSON.parse(storage.getItem(GAME_KEY))
+  }
+
+  it('si no entra todo, guarda la partida con menos historial y se puede seguir', () => {
+    const storage = fakeStorage(fullSize - 200)
+    const kept = saveSession(session, { storage })
+    expect(kept).toBeGreaterThan(0)
+    expect(kept).toBeLessThan(game.history.length)
+
+    const loaded = loadSession(storage)
+    expect(loaded.game.columns).toEqual(game.columns)
+    expect(loaded.game.stock).toEqual(game.stock)
+    expect(loaded.game.moves).toBe(game.moves)
+    expect(loaded.elapsedMs).toBe(1000)
+    // Se quedan las fotos más recientes: deshacer sigue andando desde donde estaba.
+    expect(loaded.game.history).toEqual(game.history.slice(-kept))
+  })
+
+  it('si casi no hay lugar, la guarda sin historial', () => {
+    const noHistory = GAME_KEY.length + JSON.stringify({ ...loadableData(), history: [] }).length
+    const storage = fakeStorage(noHistory + 5)
+    expect(saveSession(session, { storage })).toBe(0)
+    const loaded = loadSession(storage)
+    expect(loaded.game.history).toEqual([])
+    expect(loaded.game.columns).toEqual(game.columns)
+  })
+
+  it('si no entra ni sin historial, no tira error y borra la partida vieja', () => {
+    const storage = fakeStorage()
+    saveSession({ game: newGame('easy', 1), elapsedMs: 0 }, { storage })
+    expect(loadSession(storage)).not.toBeNull()
+
+    storage.quota = 100 // Por ejemplo, otra página del mismo sitio ocupó casi todo.
+    expect(() => saveSession(session, { storage })).not.toThrow()
+    expect(saveSession(session, { storage })).toBe(-1)
+    // No queda una partida vieja que se retome por error.
+    expect(loadSession(storage)).toBeNull()
+  })
+
+  it('maxHistory evita volver a probar tamaños que ya no entraron', () => {
+    const storage = fakeStorage()
+    let writes = 0
+    const setItem = storage.setItem
+    storage.setItem = (key, value) => {
+      writes++
+      setItem.call(storage, key, value)
+    }
+    expect(saveSession(session, { storage, maxHistory: 7 })).toBe(7)
+    expect(writes).toBe(1)
+    expect(loadSession(storage).game.history).toHaveLength(7)
+  })
+})
+
+describe('guardado de estadísticas', () => {
+  const stats = syncStats(emptyStats(), { ...newGame('easy', 1), moves: 1 }, 0)
+
+  it('guarda y vuelve a leer', () => {
+    const storage = fakeStorage()
+    expect(saveStats(stats, storage)).toEqual({ ok: true, madeRoom: false })
+    expect(loadStats(storage)).toEqual(stats)
+  })
+
+  it('sin nada guardado, o con JSON roto, empieza de cero', () => {
+    const storage = fakeStorage()
+    expect(loadStats(storage)).toEqual(emptyStats())
+    storage.setItem(STATS_KEY, 'no es JSON')
+    expect(loadStats(storage)).toEqual(emptyStats())
+  })
+
+  it('sin localStorage no se rompe', () => {
+    expect(loadStats(blockedStorage)).toEqual(emptyStats())
+    expect(saveStats(stats, blockedStorage).ok).toBe(false)
+    expect(saveStats(stats, null).ok).toBe(false)
+  })
+
+  it('si no entran, tienen prioridad sobre la partida guardada', () => {
+    const game = playRandom({ seed: 6, steps: 200 })
+    const storage = fakeStorage(6000)
+    expect(saveSession({ game, elapsedMs: 0 }, { storage })).toBeGreaterThanOrEqual(0)
+    // Llenar justo hasta el límite con la partida.
+    storage.setItem('relleno', 'x'.repeat(6000 - storage.used() - 'relleno'.length))
+
+    const result = saveStats(stats, storage)
+    expect(result).toEqual({ ok: true, madeRoom: true })
+    expect(loadStats(storage)).toEqual(stats)
+    expect(storage.getItem(GAME_KEY)).toBeNull()
+
+    // Después se vuelve a guardar la partida con lo que quepa.
+    storage.removeItem('relleno')
+    expect(saveSession({ game, elapsedMs: 0 }, { storage })).toBeGreaterThanOrEqual(0)
+    expect(loadSession(storage)).not.toBeNull()
+  })
+})
