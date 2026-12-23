@@ -8,10 +8,9 @@
 // llega tarde confunde más que uno que no suena.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { DEFAULT_THEME } from '../themes/themes.js'
-import { SOUNDS } from '../themes/sounds.js'
+import { LOWPASS, SOUNDS } from './sounds.js'
+import { loadMuted, saveMuted } from './storage.js'
 
-const MUTED_KEY = 'spider-retro:muted'
 const VOLUME = 0.5
 const MIN_GAP_MS = 40 // el mismo sonido no se repite más seguido que esto
 const ATTACK_S = 0.004
@@ -31,6 +30,7 @@ function createEngine() {
     master.gain.value = VOLUME
     const filter = ctx.createBiquadFilter()
     filter.type = 'lowpass'
+    filter.frequency.value = LOWPASS
     filter.connect(master)
     master.connect(ctx.destination)
     Object.assign(engine, { ctx, filter })
@@ -98,7 +98,7 @@ function playNote(note, start, pitch) {
     const band = ctx.createBiquadFilter()
     band.type = 'bandpass'
     band.frequency.value = note.freq * pitch
-    band.Q.value = 1.2
+    band.Q.value = note.q ?? 1.2
     source.connect(band)
     band.connect(env)
     source.start(t0, Math.random() * 0.4)
@@ -114,14 +114,12 @@ function playNote(note, start, pitch) {
   source.onended = () => env.disconnect()
 }
 
-function playSound(theme, name, delayMs) {
+function playSound(name, delayMs) {
   if (!audioReady()) return
-  const recipe = SOUNDS[theme] ?? SOUNDS[DEFAULT_THEME]
-  const sound = recipe[name]
+  const sound = SOUNDS[name]
   if (!sound) return
-  const { ctx, filter } = engine
+  const { ctx } = engine
   const start = ctx.currentTime + delayMs / 1000
-  filter.frequency.setValueAtTime(recipe.lowpass, ctx.currentTime)
   // Los sonidos de cada jugada varían apenas de tono para no sonar siempre iguales.
   const pitch = name === 'win' || name === 'run' ? 1 : 1 + (Math.random() - 0.5) * 0.05
   try {
@@ -131,41 +129,24 @@ function playSound(theme, name, delayMs) {
   }
 }
 
-// ---------- Silencio guardado ----------
-
-function readMuted() {
-  try {
-    return localStorage.getItem(MUTED_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function saveMuted(muted) {
-  try {
-    localStorage.setItem(MUTED_KEY, muted ? '1' : '0')
-  } catch {
-    // Sin lugar o sin permiso: el botón anda igual, solo no se recuerda.
-  }
-}
-
 // ---------- Hook ----------
 
 /**
  * Devuelve { muted, toggleMuted, play }.
- * play(name, delayMs?) toca uno de los sonidos de src/themes/sounds.js con el
- * estilo actual. Es siempre la misma función, así se puede pasar a componentes
- * con memo sin que se redibujen.
+ * play(name, delayMs?) toca uno de los sonidos de src/hooks/sounds.js. Es
+ * siempre la misma función, así se puede pasar a componentes con memo sin que
+ * se redibujen.
  */
-export function useSound(theme) {
-  const [muted, setMuted] = useState(readMuted)
-  const current = useRef({ theme, muted, last: {} })
+export function useSound() {
+  const [muted, setMuted] = useState(() => loadMuted())
+  const current = useRef({ muted, last: {} })
   useLayoutEffect(() => {
-    current.current.theme = theme
     current.current.muted = muted
   })
 
-  useEffect(() => saveMuted(muted), [muted])
+  useEffect(() => {
+    saveMuted(muted)
+  }, [muted])
 
   useEffect(() => {
     const onGesture = () => {
@@ -185,7 +166,7 @@ export function useSound(theme) {
     const now = performance.now()
     if (now - (state.last[name] ?? -Infinity) < MIN_GAP_MS) return
     state.last[name] = now
-    playSound(state.theme, name, delayMs)
+    playSound(name, delayMs)
   }, [])
 
   // Se llama desde el clic del botón, que es un gesto: al reactivar el sonido

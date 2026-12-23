@@ -2,7 +2,22 @@ import { describe, expect, it } from 'vitest'
 import { newGame } from '../game/game.js'
 import { emptyStats, syncStats } from '../game/stats.js'
 import { playRandom } from '../game/testPlay.js'
-import { GAME_KEY, STATS_KEY, loadSession, loadStats, saveSession, saveStats } from './storage.js'
+import { DEFAULT_APPEARANCE } from '../styles/appearance.js'
+import {
+  APPEARANCE_KEY,
+  GAME_KEY,
+  MUTED_KEY,
+  STATS_KEY,
+  loadAppearance,
+  loadMuted,
+  loadSession,
+  loadStats,
+  migrateLegacyKeys,
+  saveAppearance,
+  saveMuted,
+  saveSession,
+  saveStats,
+} from './storage.js'
 
 /**
  * localStorage de mentira, con un límite de caracteres como el de verdad
@@ -178,5 +193,80 @@ describe('guardado de estadísticas', () => {
     storage.removeItem('relleno')
     expect(saveSession({ game, elapsedMs: 0 }, { storage })).toBeGreaterThanOrEqual(0)
     expect(loadSession(storage)).not.toBeNull()
+  })
+})
+
+describe('paso de "Spider retro" a Eitlegs', () => {
+  it('la partida, las estadísticas y el silencio guardados con las claves viejas siguen andando', () => {
+    const old = fakeStorage()
+    const game = playRandom({ seed: 5, steps: 80 })
+    const stats = syncStats(emptyStats(), game, 1000)
+    // Lo que había guardado la versión anterior.
+    const reference = fakeStorage()
+    saveSession({ game, elapsedMs: 9000 }, { storage: reference })
+    old.setItem('spider-retro:game', reference.getItem(GAME_KEY))
+    old.setItem('spider-retro:stats', JSON.stringify(stats))
+    old.setItem('spider-retro:muted', '1')
+    old.setItem('spider-retro:theme', 'arcade')
+
+    migrateLegacyKeys(old)
+
+    expect(loadSession(old)).toEqual({ game, elapsedMs: 9000 })
+    expect(loadStats(old)).toEqual(stats)
+    expect(loadMuted(old)).toBe(true)
+    for (const key of ['spider-retro:game', 'spider-retro:stats', 'spider-retro:muted', 'spider-retro:theme']) {
+      expect(old.getItem(key)).toBeNull()
+    }
+  })
+
+  it('si ya hay datos con la clave nueva, mandan los nuevos', () => {
+    const storage = fakeStorage()
+    storage.setItem('spider-retro:muted', '1')
+    storage.setItem(MUTED_KEY, '0')
+    migrateLegacyKeys(storage)
+    expect(loadMuted(storage)).toBe(false)
+    expect(storage.getItem('spider-retro:muted')).toBeNull()
+  })
+
+  it('con el almacenamiento casi lleno no pierde la partida', () => {
+    const reference = fakeStorage()
+    saveSession({ game: playRandom({ seed: 2, steps: 200 }), elapsedMs: 0 }, { storage: reference })
+    const text = reference.getItem(GAME_KEY)
+    // Entra una sola copia: no se puede escribir la nueva antes de borrar la vieja.
+    const storage = fakeStorage('spider-retro:game'.length + text.length + 10)
+    storage.setItem('spider-retro:game', text)
+    migrateLegacyKeys(storage)
+    expect(storage.getItem(GAME_KEY)).toBe(text)
+  })
+
+  it('sin localStorage (o bloqueado) no se rompe', () => {
+    expect(() => migrateLegacyKeys(null)).not.toThrow()
+    expect(() => migrateLegacyKeys(blockedStorage)).not.toThrow()
+  })
+})
+
+describe('apariencia y silencio', () => {
+  it('guarda y vuelve a leer la madera y el dorso', () => {
+    const storage = fakeStorage()
+    saveAppearance({ wood: 'roble', back: 'bordo' }, storage)
+    expect(loadAppearance(storage)).toEqual({ wood: 'roble', back: 'bordo' })
+  })
+
+  it('sin nada guardado, con datos dañados o desconocidos, usa ébano y azul marino', () => {
+    const storage = fakeStorage()
+    expect(loadAppearance(storage)).toEqual(DEFAULT_APPEARANCE)
+    storage.setItem(APPEARANCE_KEY, '{roto')
+    expect(loadAppearance(storage)).toEqual(DEFAULT_APPEARANCE)
+    storage.setItem(APPEARANCE_KEY, JSON.stringify({ wood: 'pino', back: 'verde' }))
+    expect(loadAppearance(storage)).toEqual({ wood: 'ebano', back: 'verde' })
+    expect(loadAppearance(blockedStorage)).toEqual(DEFAULT_APPEARANCE)
+  })
+
+  it('el silencio se recuerda', () => {
+    const storage = fakeStorage()
+    expect(loadMuted(storage)).toBe(false)
+    saveMuted(true, storage)
+    expect(loadMuted(storage)).toBe(true)
+    expect(saveMuted(true, blockedStorage)).toBe(false)
   })
 })

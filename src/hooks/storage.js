@@ -7,9 +7,21 @@
 
 import { deserializeSession, serializeSession } from '../game/save.js'
 import { emptyStats, readStats } from '../game/stats.js'
+import { readAppearance } from '../styles/appearance.js'
 
-export const GAME_KEY = 'spider-retro:game'
-export const STATS_KEY = 'spider-retro:stats'
+export const GAME_KEY = 'eitlegs:game'
+export const STATS_KEY = 'eitlegs:stats'
+export const MUTED_KEY = 'eitlegs:muted'
+export const APPEARANCE_KEY = 'eitlegs:appearance'
+
+// Antes de llamarse Eitlegs, el juego se llamaba "Spider retro" y guardaba
+// con estas claves. El estilo elegido ya no existe: esa se borra.
+export const LEGACY_KEYS = {
+  'spider-retro:game': GAME_KEY,
+  'spider-retro:stats': STATS_KEY,
+  'spider-retro:muted': MUTED_KEY,
+}
+export const OBSOLETE_KEYS = ['spider-retro:theme']
 
 export function browserStorage() {
   try {
@@ -28,6 +40,14 @@ function readJSON(storage, key) {
   }
 }
 
+function readText(storage, key) {
+  try {
+    return storage?.getItem(key) ?? null
+  } catch {
+    return null
+  }
+}
+
 function writeText(storage, key, text) {
   if (!storage) return false
   try {
@@ -36,6 +56,29 @@ function writeText(storage, key, text) {
   } catch {
     return false // Lleno (QuotaExceededError) o sin permiso.
   }
+}
+
+// ---------- Claves viejas ----------
+
+/**
+ * Pasa lo guardado con las claves de "Spider retro" a las de Eitlegs, para no
+ * perder la partida, las estadísticas ni el silencio. Se llama una vez, al
+ * abrir el juego. Si con la clave nueva ya hay algo, manda lo nuevo.
+ *
+ * Primero borra la clave vieja y después escribe la nueva, así no ocupa el
+ * doble de lugar; si la nueva no entrara, vuelve a escribir la vieja (que sí
+ * entraba) para probar otra vez la próxima.
+ */
+export function migrateLegacyKeys(storage = browserStorage()) {
+  if (!storage) return
+  for (const [oldKey, newKey] of Object.entries(LEGACY_KEYS)) {
+    const text = readText(storage, oldKey)
+    if (text === null) continue
+    removeKey(storage, oldKey)
+    if (readText(storage, newKey) !== null) continue
+    if (!writeText(storage, newKey, text)) writeText(storage, oldKey, text)
+  }
+  for (const key of OBSOLETE_KEYS) removeKey(storage, key)
 }
 
 // ---------- Partida ----------
@@ -93,4 +136,24 @@ export function saveStats(stats, storage = browserStorage()) {
   if (!storage) return { ok: false, madeRoom: false }
   removeKey(storage, GAME_KEY)
   return { ok: writeText(storage, STATS_KEY, text), madeRoom: true }
+}
+
+// ---------- Apariencia (madera y dorso) ----------
+
+export function loadAppearance(storage = browserStorage()) {
+  return readAppearance(readJSON(storage, APPEARANCE_KEY))
+}
+
+export function saveAppearance(appearance, storage = browserStorage()) {
+  return writeText(storage, APPEARANCE_KEY, JSON.stringify(appearance))
+}
+
+// ---------- Silencio ----------
+
+export function loadMuted(storage = browserStorage()) {
+  return readText(storage, MUTED_KEY) === '1'
+}
+
+export function saveMuted(muted, storage = browserStorage()) {
+  return writeText(storage, MUTED_KEY, muted ? '1' : '0')
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { c } from '../game/testUtils.js'
-import { boardMetrics, columnLayout } from './layout.js'
+import { boardMetrics, columnLayout, tableWidth } from './layout.js'
 
 // Tablero de PC (cartas anchas) y de celular de 360 px de ancho.
 const desktop = boardMetrics(1200, 800)
@@ -61,5 +61,33 @@ describe('posición de las cartas en una columna', () => {
   it('una columna corta no se toca', () => {
     const { offsets } = columnLayout([c(5), c(4)], desktop, 800)
     expect(offsets).toEqual([0, desktop.upGaps.row])
+  })
+})
+
+describe('pantallas grandes', () => {
+  // Tablero de un monitor 2K (2560 × 1440), sin la barra y la franja.
+  const big = boardMetrics(2548, 1250)
+
+  it('las cartas crecen para aprovechar el ancho y el alto', () => {
+    expect(big.compact).toBe(false)
+    expect(big.cardW).toBeGreaterThan(200)
+    expect(tableWidth(big)).toBeLessThanOrEqual(2548)
+    expect(tableWidth(big)).toBeGreaterThan(2548 * 0.85)
+  })
+
+  it('una columna común entra sin juntarse', () => {
+    const column = [...Array.from({ length: 5 }, () => c(3, 'spades', false)), ...Array.from({ length: 8 }, (_, i) => c(13 - i))]
+    const { offsets } = columnLayout(column, big, 1250)
+    expect(offsets.at(-1) - offsets.at(-2)).toBe(big.upGaps.row)
+  })
+
+  it('una columna larga se junta y no se sale', () => {
+    const column = Array.from({ length: 30 }, (_, i) => c(13 - (i % 13)))
+    const { offsets } = columnLayout(column, big, 1250)
+    expect(offsets.at(-1) + big.cardH).toBeLessThanOrEqual(1250)
+  })
+
+  it('el ancho de la mesa es el de las 10 columnas con sus separaciones', () => {
+    expect(tableWidth({ cardW: 100, gap: 10 })).toBe(1090)
   })
 })

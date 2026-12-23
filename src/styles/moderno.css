@@ -1,0 +1,712 @@
+/* Estilo "Moderno": cartas de naipe sobre una mesa de madera con luz suave
+   desde arriba, botones translúcidos y tipografía Manrope.
+
+   La madera y el dorso se eligen con data-wood y data-back en el contenedor
+   principal (.app): cada opción solo cambia unas variables. Las muestras del
+   diálogo de personalización usan los mismos atributos y variables.
+   Todo lo que va sobre la mesa usa texto claro sobre vidrio oscuro, así se
+   lee igual de bien sobre el ébano que sobre el roble. */
+
+.app {
+  --font: 'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --text: #f6f1ea;
+  --text-soft: rgba(246, 241, 234, 0.74);
+  --accent: #f0c45a;
+  --red: #c8102e;
+  --ink: #141414;
+  --glass: rgba(16, 12, 10, 0.46);
+  --glass-strong: rgba(22, 17, 14, 0.82);
+  --glass-line: rgba(255, 255, 255, 0.16);
+  --backdrop: rgba(6, 4, 3, 0.45);
+  --text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  --blur: blur(10px) saturate(1.3);
+
+  --shadow-rest:
+    0 0 0 0.5px rgba(0, 0, 0, 0.35), 0 -1px 2px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.25),
+    0 2px 5px rgba(0, 0, 0, 0.22);
+  --shadow-lift: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0 4px 8px rgba(0, 0, 0, 0.28), 0 14px 28px rgba(0, 0, 0, 0.42);
+
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+
+  /* Mesa: luz cálida desde arriba, un viñeteado suave y la madera. La luz y
+     el viñeteado cambian de a poco en toda la pantalla, y eso ayuda a que no
+     se note dónde se repite la textura. */
+  background-color: var(--wood-base);
+  background-image:
+    radial-gradient(
+      90% 70% at 50% -8%,
+      rgba(255, 232, 200, 0.3),
+      rgba(255, 232, 200, 0.12) 40%,
+      rgba(255, 232, 200, 0) 75%
+    ),
+    radial-gradient(150% 115% at 50% 30%, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.55) 100%),
+    var(--wood-image);
+  background-size:
+    100% 100%,
+    100% 100%,
+    var(--wood-size) auto;
+  background-position: center, center, center top;
+  background-repeat: no-repeat, no-repeat, repeat;
+  /* La textura cubre siempre todo el ancho (y en pantallas apaisadas, todo el
+     alto): así no se ve dónde se repite. */
+  --wood-size: max(1400px, 100vw);
+}
+
+@media (max-width: 700px) {
+  .app {
+    --wood-size: max(900px, 100vw, 70vh);
+  }
+}
+
+/* ---------- Maderas (texturas CC0, ver src/assets/wood/ORIGEN.md) ---------- */
+
+[data-wood='ebano'] {
+  --wood-base: #1b130e;
+  --wood-image: url('../assets/wood/ebano.webp');
+}
+
+[data-wood='nogal'] {
+  --wood-base: #3a2516;
+  --wood-image: url('../assets/wood/nogal.webp');
+}
+
+[data-wood='roble'] {
+  --wood-base: #6e4c28;
+  --wood-image: url('../assets/wood/roble.webp');
+}
+
+[data-wood='caoba'] {
+  --wood-base: #4d1a10;
+  --wood-image: url('../assets/wood/caoba.webp');
+}
+
+/* ---------- Dorsos ---------- */
+
+[data-back='marino'] {
+  --back: #132a72;
+}
+
+[data-back='bordo'] {
+  --back: #6d1027;
+}
+
+[data-back='verde'] {
+  --back: #0f4d35;
+}
+
+[data-back='negro'] {
+  --back: #141416;
+}
+
+/* ---------- Palos (el mismo dibujo que las cartas del mazo) ---------- */
+
+.suit--spades {
+  -webkit-mask-image: url('../cards/suits/spades.svg');
+  mask-image: url('../cards/suits/spades.svg');
+}
+.suit--hearts {
+  -webkit-mask-image: url('../cards/suits/hearts.svg');
+  mask-image: url('../cards/suits/hearts.svg');
+}
+.suit--diamonds {
+  -webkit-mask-image: url('../cards/suits/diamonds.svg');
+  mask-image: url('../cards/suits/diamonds.svg');
+}
+.suit--clubs {
+  -webkit-mask-image: url('../cards/suits/clubs.svg');
+  mask-image: url('../cards/suits/clubs.svg');
+}
+
+/* ---------- Barra superior ---------- */
+
+.hud {
+  padding-top: 10px;
+  padding-bottom: 4px;
+  text-shadow: var(--text-shadow);
+}
+
+.hud__title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* Los datos van sobre vidrio, como los botones: se leen sobre cualquier madera. */
+.hud__stats {
+  padding: 6px 14px;
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 14px;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+
+.stat__label {
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.stat__value {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+@media (min-width: 640px) {
+  .hud__stats {
+    justify-self: start;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hud__stats {
+    justify-self: center;
+  }
+}
+
+/* ---------- Botones: vidrio oscuro translúcido ---------- */
+
+.btn {
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text);
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 2px 8px rgba(0, 0, 0, 0.22);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  text-shadow: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s ease;
+}
+
+@media (hover: hover) {
+  .btn:not(:disabled):hover {
+    background: rgba(40, 31, 26, 0.62);
+    border-color: rgba(255, 255, 255, 0.28);
+  }
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+}
+
+.btn:focus-visible,
+.stock:focus-visible,
+.column:focus-visible,
+.card:focus-visible,
+.swatch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.btn--icon {
+  padding: 7px 11px;
+}
+
+/* Pantallas grandes: todo un poco más grande, al ritmo de las cartas. */
+@media (min-width: 1600px) and (min-height: 900px) {
+  .hud__title {
+    font-size: 1.5rem;
+  }
+
+  .stat__label {
+    font-size: 0.72rem;
+  }
+
+  .stat__value {
+    font-size: 1.35rem;
+  }
+
+  .hud__stats {
+    padding: 8px 20px;
+  }
+
+  .btn {
+    padding: 9px 18px;
+    font-size: 1rem;
+  }
+
+  .btn--icon {
+    padding: 9px 13px;
+  }
+
+  .sound-icon {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* ---------- Tablero y cartas ---------- */
+
+.board {
+  --card-radius: max(3px, calc(var(--card-w) * 0.055));
+}
+
+.column__slot {
+  border-radius: var(--card-radius);
+  background: rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
+
+.card {
+  border-radius: var(--card-radius);
+  box-shadow: var(--shadow-rest);
+  transition:
+    box-shadow 0.18s ease,
+    transform 0.18s ease;
+}
+
+.card--up {
+  background: #fff;
+  color: var(--ink);
+  /* Sin el menú de "guardar imagen" al mantener apretado en iOS. */
+  -webkit-touch-callout: none;
+}
+
+.card--up.is-red {
+  color: var(--red);
+}
+
+/* Celular: solo valor y palo, grandes. */
+.card--simple {
+  font-weight: 700;
+  --rank-k: 0.95;
+}
+
+.card--simple .card__label {
+  padding-top: 1px;
+}
+
+/* Elegida para "tocar y tocar": se levanta un poco y se marca en dorado. */
+.card.is-selected {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-lift);
+}
+
+.card.is-selected::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgba(240, 196, 90, 0.08);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* El grupo que se arrastra se levanta: la sombra crece y se aleja. */
+.drag-group .card {
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-4px) scale(1.03);
+  animation: card-lift 0.16s ease-out backwards;
+}
+
+@keyframes card-lift {
+  from {
+    box-shadow: var(--shadow-rest);
+    transform: none;
+  }
+}
+
+/* ---------- Dorso: borde blanco fino y una trama fina sobre el color elegido ---------- */
+
+.card--down {
+  --back-edge: max(1.5px, calc(var(--card-w) * 0.035));
+  background: #fbfaf7;
+}
+
+.card--down::before,
+.card--down::after {
+  content: '';
+  position: absolute;
+  border-radius: max(2px, calc(var(--card-radius) * 0.7));
+}
+
+.card--down::before {
+  inset: var(--back-edge);
+  background:
+    url('./trama.svg') center / max(4px, calc(var(--card-w) * 0.075)),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.18)),
+    var(--back);
+}
+
+/* Un filete claro adentro, como en los naipes impresos. */
+.card--down::after {
+  inset: calc(var(--back-edge) * 2.6);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- Franja inferior ---------- */
+
+.tray {
+  padding-bottom: 10px;
+}
+
+.mini {
+  border-radius: 4px;
+}
+
+.mini--run {
+  font-weight: 700;
+  color: var(--ink);
+  background: #fff;
+  box-shadow: var(--shadow-rest);
+}
+
+.mini--run.is-red {
+  color: var(--red);
+}
+
+/* Lugar de una escalera que falta: un hueco marcado en la mesa. */
+.mini--empty {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1.5px dashed rgba(255, 255, 255, 0.42);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.mini--back {
+  background:
+    url('./trama.svg') center / 5px,
+    var(--back);
+  border: 1.5px solid #fbfaf7;
+  box-shadow: var(--shadow-rest);
+}
+
+@media (min-width: 1600px) and (min-height: 900px) {
+  .mini {
+    width: 58px;
+    height: 81px;
+    border-radius: 6px;
+    --suit-size: 24px;
+  }
+
+  .mini__rank {
+    font-size: 1.3rem;
+  }
+
+  .mini--empty {
+    border-width: 2px;
+  }
+
+  .stock .mini--back + .mini--back {
+    margin-left: -42px;
+  }
+}
+
+/* ---------- Ventanas y avisos: vidrio oscuro ---------- */
+
+.modal {
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  backdrop-filter: blur(20px) saturate(1.2);
+  padding: 20px;
+}
+
+/* Al personalizar, el fondo se oscurece apenas: así se ve el cambio en la mesa. */
+.modal-backdrop--light {
+  background: rgba(0, 0, 0, 0.12);
+  align-items: end;
+}
+
+@media (min-width: 640px) {
+  .modal-backdrop--light {
+    align-items: center;
+    justify-items: end;
+    padding: 24px;
+  }
+}
+
+.modal__title {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.modal__body p {
+  color: var(--text-soft);
+}
+
+.modal__body .modal__warning {
+  color: #ffb3a1;
+}
+
+.btn--big {
+  border-radius: 12px;
+  padding: 11px 14px;
+}
+
+.btn__main {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.btn__detail {
+  font-weight: 500;
+  color: var(--text-soft);
+}
+
+.btn.is-current {
+  border-color: var(--accent);
+  background: rgba(240, 196, 90, 0.16);
+}
+
+.btn--danger:not(:disabled) {
+  color: #ffb3a1;
+}
+
+.win-stats dd {
+  font-weight: 700;
+}
+
+.notice {
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-line);
+  border-radius: 999px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* ---------- Personalización: muestras ---------- */
+
+.swatches {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.swatches__label {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.swatches__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.swatch.is-current {
+  color: var(--text);
+  border-color: var(--accent);
+  background: rgba(240, 196, 90, 0.12);
+}
+
+@media (hover: hover) {
+  .swatch:not(.is-current):hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.swatch__sample {
+  display: block;
+  box-shadow: var(--shadow-rest);
+}
+
+/* Muestra de madera: un pedazo de mesa con la misma luz. */
+.swatch__sample--wood {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background:
+    radial-gradient(120% 90% at 50% -10%, rgba(255, 232, 200, 0.25), rgba(255, 232, 200, 0) 70%),
+    var(--wood-image) center / 420px auto,
+    var(--wood-base);
+}
+
+/* Muestra de dorso: una carta chiquita, con borde, trama y filete. */
+.swatch__sample--back {
+  position: relative;
+  width: 44px;
+  aspect-ratio: 5 / 7;
+  border-radius: 4px;
+  background: #fbfaf7;
+}
+
+.swatch__sample--back::before,
+.swatch__sample--back::after {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+}
+
+.swatch__sample--back::before {
+  inset: 2px;
+  background:
+    url('./trama.svg') center / 5px,
+    linear-gradient(160deg, rgba(255, 255, 255, 0.14), rgba(0, 0, 0, 0.18)),
+    var(--back);
+}
+
+.swatch__sample--back::after {
+  inset: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- Celebración: luz dorada, chispas que suben y el título ---------- */
+
+.celebration__glow {
+  position: absolute;
+  inset: 0;
+  /* La mesa se oscurece apenas y se enciende una luz dorada en el centro. */
+  background:
+    radial-gradient(60% 45% at 50% 22%, rgba(255, 214, 140, 0.3), rgba(255, 214, 140, 0) 70%),
+    rgba(8, 5, 3, 0.38);
+  animation: glow-in 1.2s ease-out both;
+}
+
+@keyframes glow-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Chispas: puntos de luz que suben despacio, se mecen y se apagan. Solo se
+   animan transform y opacity, que el navegador mueve sin redibujar. */
+.celebration__piece {
+  left: calc(8% + var(--x) * 84%);
+  bottom: -12px;
+  width: calc(4px + var(--size) * 3px);
+  height: calc(4px + var(--size) * 3px);
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6d8 0%, #f0c45a 45%, rgba(240, 196, 90, 0) 72%);
+  opacity: 0;
+  animation: spark-rise 2.6s cubic-bezier(0.25, 0.6, 0.35, 1) var(--delay) both;
+}
+
+@keyframes spark-rise {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.6);
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(12px, -42vh) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-10px, -82vh) scale(0.8);
+  }
+}
+
+/* El texto va sobre vidrio oscuro: se lee aunque haya cartas blancas detrás. */
+.celebration__text {
+  top: 9%;
+  left: 50%;
+  right: auto;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 18px 36px 20px;
+  background: var(--glass-strong);
+  border: 1px solid rgba(240, 196, 90, 0.35);
+  border-radius: 22px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  transform: translateX(-50%);
+  animation: panel-in 0.7s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-12px) scale(0.96);
+  }
+}
+
+.celebration__title {
+  font-size: clamp(2.4rem, 7vw, 4.6rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fff8ea;
+  text-shadow:
+    0 2px 18px rgba(240, 196, 90, 0.45),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+  animation: title-in 1s cubic-bezier(0.2, 0.7, 0.3, 1) 0.15s both;
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.28em;
+    transform: translateY(10px);
+  }
+}
+
+.celebration__sub {
+  font-size: clamp(0.85rem, 2vw, 1.1rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  animation: sub-in 0.8s ease-out 0.7s both;
+}
+
+@keyframes sub-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .btn,
+  .swatch {
+    transition: none;
+  }
+
+  .drag-group .card {
+    animation: none;
+  }
+
+  .celebration__glow,
+  .celebration__text {
+    animation: none;
+  }
+}

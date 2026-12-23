@@ -5,7 +5,7 @@
 // lado con transform (Web Animations API, element.animate). Por eso:
 // - No frenan nada: se puede arrastrar, tocar o repartir mientras corren.
 // - Si llega otro cambio (una jugada, Deshacer, una partida nueva), un cambio
-//   de estilo o de tamaño, las que estaban corriendo se terminan en el acto y
+//   de tamaño, las que estaban corriendo se terminan en el acto y
 //   cada carta queda donde la partida dice.
 //
 // Las escaleras retiradas ya no están en la partida: el tablero las dibuja
@@ -14,18 +14,19 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { finishAnimations, prefersReducedMotion } from '../components/motion.js'
 
-const DEFAULT_EASE = 'cubic-bezier(0.2, 0.7, 0.3, 1)'
-const FLY_MS = 220
+// Arranca rápido y se posa despacio, como una carta que se desliza sobre la mesa.
+const EASE = 'cubic-bezier(0.22, 0.8, 0.3, 1)'
+const FLY_MS = 260
 const DEAL_STEP_MS = 30 // entre carta y carta de un reparto
 const NEW_GAME_STEP_MS = 9 // al empezar son 54: más rápido, para que no se haga largo
-const FLIP_MS = 180
-const LEAVE_MS = 300
+const FLIP_MS = 220
+const LEAVE_MS = 380
 const LEAVE_STEP_MS = 22
 
 /**
  * change: lo que devuelve useGameChanges.
  * ready: si las cartas ya están dibujadas (el tablero se midió).
- * resetKey: cuando cambia (estilo, tamaño), se terminan todas las animaciones.
+ * resetKey: cuando cambia (el tamaño), se terminan todas las animaciones.
  * Devuelve las escaleras que todavía hay que dibujar volando.
  */
 export function useBoardAnimations(boardRef, change, { ready, resetKey }) {
@@ -51,7 +52,7 @@ export function useBoardAnimations(boardRef, change, { ready, resetKey }) {
     if (change.type === 'none' || change.type === 'undo') return
 
     const reduced = prefersReducedMotion()
-    const ease = getComputedStyle(board).getPropertyValue('--anim-ease').trim() || DEFAULT_EASE
+    const ease = EASE
     const find = (id) => board.querySelector(`.column > [data-card="${id}"]`)
 
     const step = change.type === 'new' ? NEW_GAME_STEP_MS : DEAL_STEP_MS

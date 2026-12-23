@@ -1,7 +1,8 @@
-/* Estructura común a todos los estilos: posiciones y medidas, sin colores ni
-   tipografías. Cada archivo de src/themes/ define sus variables y su aspecto.
+/* Estructura: posiciones y medidas, sin colores ni tipografías. El aspecto
+   (mesa, cartas, botones) está en src/styles/moderno.css.
    Las medidas de las cartas (--card-w, --card-h, --row-h, --stack-h) las pone
-   el tablero según el tamaño de la pantalla. */
+   el tablero según el tamaño de la pantalla, y el ancho de las 10 columnas
+   (--table-w) lo pone App, para alinear con ellas la barra y la franja. */
 
 *,
 *::before,
@@ -39,7 +40,7 @@ button {
 }
 
 /* ---------- Palos ----------
-   Cada estilo elige la forma con mask-image; acá solo el tamaño y el color. */
+   La forma la pone moderno.css con mask-image; acá solo el tamaño y el color. */
 
 .suit {
   display: inline-block;
@@ -54,13 +55,21 @@ button {
 /* ---------- Barra superior ----------
    En celular: título, botones y datos en tres filas. En pantallas anchas se juntan. */
 
+/* La barra y la franja miden lo mismo que las columnas y quedan alineadas con ellas. */
+.hud,
+.tray {
+  width: var(--table-w, auto);
+  max-width: calc(100% - 12px);
+  margin-inline: auto;
+}
+
 .hud {
   display: grid;
   grid-template-areas: 'bar' 'menu' 'stats';
   grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 4px 12px;
-  padding: 6px 8px;
+  padding: 6px 0;
 }
 
 .hud__bar {
@@ -104,11 +113,6 @@ button {
 .stat__value {
   font-size: 1rem;
   font-variant-numeric: tabular-nums;
-}
-
-/* El récord lo muestra solo el estilo arcade. */
-.stat--record {
-  display: none;
 }
 
 @media (min-width: 640px) {
@@ -204,6 +208,16 @@ button {
 
 .card--up {
   cursor: grab;
+}
+
+/* Cara completa: el SVG del mazo ocupa toda la carta. */
+.card__face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .card.is-hidden {
@@ -315,7 +329,7 @@ button {
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 6px 8px;
+  padding: 6px 0;
 }
 
 .tray__runs {
@@ -492,16 +506,14 @@ button {
   padding: 6px 8px;
 }
 
-/* Parlante dibujado en píxeles (10 × 8): siempre a escala entera. */
 .sound-icon {
   display: block;
   width: 20px;
-  height: 16px;
+  height: 20px;
 }
 
 /* ---------- Animaciones ----------
-   Las de las cartas las arma src/hooks/useBoardAnimations.js; cada estilo
-   puede cambiar su ritmo con --anim-ease (por ejemplo, a saltos con steps()). */
+   Las de las cartas las arma src/hooks/useBoardAnimations.js. */
 
 /* Escaleras que vuelan a la franja inferior: ya no son parte de la partida. */
 .column__leaving {
@@ -512,14 +524,14 @@ button {
 }
 
 /* Celebración al ganar: encima del tablero y debajo de la ventana, sin tapar
-   los toques. Cada estilo dibuja las piezas y los textos a su manera. */
+   los toques. Las chispas y los textos los dibuja moderno.css. */
 .celebration {
   position: fixed;
   inset: 0;
   z-index: 19;
   overflow: hidden;
   pointer-events: none;
-  animation: celebration-out 0.4s ease-in 2.8s forwards;
+  animation: celebration-out 0.6s ease-in 2.8s forwards;
 }
 
 @keyframes celebration-out {
@@ -530,8 +542,6 @@ button {
 
 .celebration__piece {
   position: absolute;
-  left: 50%;
-  top: 45%;
   display: block;
 }
 

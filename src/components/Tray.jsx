@@ -4,15 +4,27 @@
 import { TOTAL_RUNS, isRed } from '../game/cards.js'
 import Suit from './Suit.jsx'
 
-/** Parlante dibujado en una grilla de 10 × 8, con ondas o con una cruz. */
+/** Parlante de líneas redondeadas, con ondas o tachado. */
 function SoundIcon({ muted }) {
   return (
-    <svg className="sound-icon" viewBox="0 0 10 8" shapeRendering="crispEdges" aria-hidden="true">
-      <path d="M0 3h2v2H0zM2 2h1v4H2zM3 1h1v6H3zM4 0h1v8H4z" fill="currentColor" />
+    <svg
+      className="sound-icon"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z" fill="currentColor" fillOpacity="0.18" />
       {muted ? (
-        <path d="M6 2h1v1H6zM9 2h1v1H9zM7 3h2v2H7zM6 5h1v1H6zM9 5h1v1H9z" fill="currentColor" />
+        <path d="M16 9.5l5 5M21 9.5l-5 5" />
       ) : (
-        <path d="M6 3h1v2H6zM8 1h1v1H8zM9 2h1v4H9zM8 6h1v1H8z" fill="currentColor" />
+        <>
+          <path d="M15.5 9.2a4 4 0 0 1 0 5.6" />
+          <path d="M18.3 6.6a7.6 7.6 0 0 1 0 10.8" />
+        </>
       )}
     </svg>
   )

@@ -2,7 +2,12 @@
 
 const BASE_ASPECT = 1.4 // alto / ancho de una carta común
 const MAX_ASPECT = 1.9 // en celular, cartas más altas para aprovechar el alto de la pantalla
-const MAX_CARD_WIDTH = 110
+// En pantallas grandes las cartas crecen hasta acá, para aprovechar el ancho
+// y el alto. Más allá ya no hace falta: se ven bien y sobra mesa alrededor.
+const MAX_CARD_WIDTH = 280
+// Parte del alto del tablero que puede ocupar una carta. Así una columna
+// común entra sin juntarse y una larga se junta sin salirse.
+const HEIGHT_SHARE = 0.27
 export const COMPACT_WIDTH = 56 // por debajo de este ancho, cartas de celular
 
 const DOWN_GAP = 0.12 // cuánto asoma una carta boca abajo, en altos de carta
@@ -25,10 +30,9 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
  * 'stack' (palo debajo del valor, solo en celular) y 'row' (en una fila).
  */
 export function boardMetrics(width, height) {
-  const gap = Math.max(2, Math.min(12, width * 0.008))
+  const gap = Math.max(2, Math.min(20, width * 0.008))
   const byWidth = (width - gap * 9) / 10
-  // Que una carta no ocupe más de un tercio del alto, así las columnas largas entran.
-  const byHeight = (height * 0.33) / BASE_ASPECT
+  const byHeight = (height * HEIGHT_SHARE) / BASE_ASPECT
   const cardW = Math.max(10, Math.floor(Math.min(byWidth, byHeight, MAX_CARD_WIDTH)))
   const compact = cardW < COMPACT_WIDTH
 
@@ -58,6 +62,11 @@ export function boardMetrics(width, height) {
     downGap: Math.max(4, Math.round(cardH * DOWN_GAP)),
     upGaps: { stack, row: Math.round(cardW * COMPACT_ROW_GAP) },
   }
+}
+
+/** Ancho que ocupan las 10 columnas: la barra de arriba y la franja de abajo se alinean con él. */
+export function tableWidth({ cardW, gap }) {
+  return Math.round(cardW * 10 + gap * 9)
 }
 
 /**

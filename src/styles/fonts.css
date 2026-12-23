@@ -1,0 +1,11 @@
+/* Manrope, incluida en el proyecto (licencia SIL OFL 1.1, ver
+   src/assets/fonts/OFL-manrope.txt). Fuente variable de 400 a 800, solo el
+   subconjunto latino, que trae las letras con tilde y la ñ. */
+
+@font-face {
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('../assets/fonts/manrope.woff2') format('woff2');
+}

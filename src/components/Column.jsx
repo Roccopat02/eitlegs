@@ -10,6 +10,8 @@ import { columnLayout } from './layout.js'
  */
 export default function Column({ column, col, metrics, maxHeight, selectedFrom, hiddenFrom, onKeyTap, leaving }) {
   const { offsets, labels } = columnLayout(column, metrics, maxHeight)
+  // En celular, cartas simples: solo valor y palo, grandes.
+  const face = metrics.compact ? 'simple' : 'full'
   const label = column.length === 0 ? `Columna ${col + 1}, vacía` : `Columna ${col + 1}`
 
   const handleEmptyKey = (e) => {
@@ -34,6 +36,7 @@ export default function Column({ column, col, metrics, maxHeight, selectedFrom, 
           key={card.id}
           card={card}
           index={i}
+          face={face}
           top={offsets[i]}
           selected={selectedFrom !== null && i >= selectedFrom}
           hidden={hiddenFrom !== null && i >= hiddenFrom}
@@ -43,7 +46,7 @@ export default function Column({ column, col, metrics, maxHeight, selectedFrom, 
       {leaving?.map((run) => (
         <div key={run.slot} className="column__leaving" data-run={run.slot} aria-hidden="true">
           {run.cards.map((card, i) => (
-            <Card key={card.id} card={card} top={run.offsets[i]} />
+            <Card key={card.id} card={card} face={face} top={run.offsets[i]} />
           ))}
         </div>
       ))}

@@ -1,40 +1,39 @@
 // Componente raíz: junta el estado de la partida con las piezas de la pantalla.
 
 import { useCallback, useEffect, useState } from 'react'
+import AppearanceDialog from './components/AppearanceDialog.jsx'
 import Board from './components/Board.jsx'
 import Celebration from './components/Celebration.jsx'
 import Hud from './components/Hud.jsx'
 import NewGameDialog from './components/NewGameDialog.jsx'
 import Notice from './components/Notice.jsx'
 import StatsDialog from './components/StatsDialog.jsx'
-import ThemeDialog from './components/ThemeDialog.jsx'
 import Tray from './components/Tray.jsx'
 import WinDialog from './components/WinDialog.jsx'
 import { canDeal, canUndo, dealsLeft, getScore, hasStarted, isWon } from './game/game.js'
+import { useAppearance } from './hooks/useAppearance.js'
 import { useGame } from './hooks/useGame.js'
 import { useGameChanges } from './hooks/useGameChanges.js'
 import { useSound } from './hooks/useSound.js'
-import { useTheme } from './hooks/useTheme.js'
-import './themes/fonts.css'
-import './themes/pixel.css'
-import './themes/escritorio.css'
-import './themes/terminal.css'
-import './themes/arcade.css'
+import './styles/fonts.css'
+import './styles/moderno.css'
 
 export default function App() {
   const { game, elapsedMs, stats, newGame, move, deal, undo, clearStats } = useGame()
-  const [theme, setTheme] = useTheme()
-  const { muted, toggleMuted, play } = useSound(theme)
+  const [appearance, changeAppearance] = useAppearance()
+  const { muted, toggleMuted, play } = useSound()
   const change = useGameChanges(game)
   // useState guarda un valor propio del componente; al cambiarlo con su
   // función (setX), React vuelve a dibujar el componente con el valor nuevo.
-  const [dialog, setDialog] = useState(null) // null, 'new-game', 'theme' o 'stats'
+  const [dialog, setDialog] = useState(null) // null, 'new-game', 'appearance' o 'stats'
   const [notice, setNotice] = useState(null)
   const clearNotice = useCallback(() => setNotice(null), [])
   const closeDialog = useCallback(() => setDialog(null), [])
   // La celebración se muestra una vez por victoria, hasta que termina sola.
   const [celebrated, setCelebrated] = useState(null)
   const endCelebration = useCallback(() => setCelebrated(change), [change])
+  // Ancho de las columnas, para alinear con ellas la barra de arriba y la franja de abajo.
+  const [tableW, setTableW] = useState(null)
 
   // Cada cambio de la partida suena según lo que pasó (ver transitions.js).
   // Levantar y el movimiento inválido los toca el tablero, que es donde se ven.
@@ -75,12 +74,16 @@ export default function App() {
   const won = game !== null && isWon(game)
 
   return (
-    <div className="app" data-theme={theme}>
+    <div
+      className="app"
+      data-wood={appearance.wood}
+      data-back={appearance.back}
+      style={tableW ? { '--table-w': `${tableW}px` } : undefined}
+    >
       {game && (
         <>
           <Hud
             score={getScore(game)}
-            record={stats.byDifficulty[game.difficulty].bestScore}
             moves={game.moves}
             elapsedMs={elapsedMs}
             dealsLeft={dealsLeft(game)}
@@ -88,10 +91,10 @@ export default function App() {
             canUndo={canUndo(game)}
             onUndo={undo}
             onNewGame={() => setDialog('new-game')}
-            onTheme={() => setDialog('theme')}
+            onAppearance={() => setDialog('appearance')}
             onStats={() => setDialog('stats')}
           />
-          <Board game={game} change={change} theme={theme} onMove={move} onSound={play} />
+          <Board game={game} change={change} onMove={move} onSound={play} onTableWidth={setTableW} />
           <Tray
             completed={game.completed}
             dealsLeft={dealsLeft(game)}
@@ -106,7 +109,9 @@ export default function App() {
 
       <Notice notice={notice} onDone={clearNotice} />
 
-      {dialog === 'theme' && <ThemeDialog current={theme} onChoose={setTheme} onClose={closeDialog} />}
+      {dialog === 'appearance' && (
+        <AppearanceDialog appearance={appearance} onChange={changeAppearance} onClose={closeDialog} />
+      )}
 
       {dialog === 'stats' && (
         <StatsDialog

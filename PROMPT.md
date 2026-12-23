@@ -1,6 +1,6 @@
-# Solitario Spider retro: prompt del proyecto
+# Eitlegs: prompt del proyecto
 
-Quiero que construyas conmigo una webapp de solitario Spider con estética retro. Es un proyecto personal para mi portfolio. Sé HTML, CSS y JavaScript, pero es mi primera vez con React, así que explicame brevemente los conceptos nuevos cuando aparezcan.
+Quiero que construyas conmigo **Eitlegs**, una webapp de solitario Spider con un estilo moderno, de mesa de madera y naipes clásicos. Es un proyecto personal para mi portfolio. Sé HTML, CSS y JavaScript, pero es mi primera vez con React, así que explicame brevemente los conceptos nuevos cuando aparezcan.
 
 ## Tecnología
 
@@ -47,26 +47,44 @@ Hay solo dos formas:
 
 Usá Pointer Events, no la API de drag and drop de HTML5, porque esa no funciona bien en celulares. Diferenciá un toque de un arrastre con un umbral de unos 6 px, y evitá que la página se desplace mientras arrastro.
 
-## Los 4 estilos
+## Estilo: "Moderno"
 
-Un selector permite cambiar de estilo en cualquier momento **sin perder ni reiniciar la partida**. El elegido queda guardado. Por defecto: pixel art.
+El juego tiene un único estilo, "Moderno". (Antes había 4 estilos retro con un selector; se reemplazaron por este.)
 
-1. **Escritorio años 90:** ventana gris con bordes biselados, barra de título azul, menú clásico, paño verde, cartas blancas y tipografía de sistema.
-2. **Pixel art 8/16 bits:** paleta limitada en violetas, naranjas y crema, cartas y palos dibujados con píxeles, bordes gruesos sin suavizar y tipografía "Press Start 2P".
-3. **Terminal CRT:** fósforo verde sobre negro, líneas de barrido, brillo leve, tipografía "VT323" y textos como comandos.
-4. **Arcade años 80:** fondo oscuro con grilla, cian, magenta y amarillo neón, y el récord siempre visible.
+### Cartas
 
-Condiciones:
+- Mazo SVG de RevK, licencia CC0: https://www.me.uk/cards/ (código en https://codeberg.org/RevK/SVG-playing-cards). Incluido en el proyecto, con origen y licencia anotados.
+- Mazo estándar, con el as de picas liso ("Plain"), sin QR ni dirección web.
+- Las figuras van en rojo, amarillo y negro: el azul de las figuras y de sus líneas se cambia por negro.
+- SVG optimizados. En celular las cartas muestran solo valor y palo, grandes.
+- Dorso original, con trama fina y borde blanco.
+- Los cuatro palos se distinguen siempre por su forma, no solo por el color.
 
-- Cada estilo cambia todo: cartas, dorso, tablero, botones, ventanas y tipografía. No alcanza con cambiar colores.
-- La lógica y los componentes son los mismos para los cuatro. El estilo se aplica con `data-theme` y variables CSS, un archivo CSS por estilo.
-- Los cuatro palos se distinguen siempre por su forma, no solo por el color. En la terminal, además, diferenciá los rojos invirtiendo los colores de la carta.
-- Diseños originales: no copies cartas, íconos, logos ni nombres de juegos existentes.
+### Mesa
+
+- Madera con veta realista y discreta, y luz suave desde arriba. Si se usan texturas, que sean CC0.
+- Sombras suaves, que crecen al levantar una carta.
+
+### Personalización
+
+- Mesa: ébano (por defecto), nogal, roble y caoba.
+- Dorso: azul marino (por defecto), bordó, verde y negro.
+- Se eligen con muestras visuales, se aplican al instante sin tocar la partida y quedan guardados.
+- Todo tiene que leerse bien sobre todas las maderas.
+
+### Interfaz
+
+- Botones translúcidos y una tipografía moderna incluida en el proyecto.
+- Sonidos de cartas y madera, animaciones fluidas y una celebración elegante al ganar.
+- Tiene que andar fluido en el celular.
+- Se puede **instalar** como app (en el celular y en la PC) y **jugar sin conexión**.
+- Al pasar de "Spider retro" a "Eitlegs" no se pierden la partida ni las estadísticas ya guardadas.
 
 ## Pantalla
 
 - Tiene que funcionar igual de bien en PC y en celular, desde 360 px de ancho.
 - Las 10 columnas entran siempre, sin desplazamiento horizontal.
+- En pantallas grandes las cartas crecen para aprovechar el ancho y el alto, sin que una columna larga se salga. La barra de arriba y la franja de abajo se alinean con las columnas.
 - Si una columna es larga, las cartas se superponen más para que entre en la pantalla.
 - En celular las cartas muestran solo valor y palo, grandes y legibles.
 - Siempre visibles: puntaje, movimientos, tiempo, repartos restantes, escaleras completas, deshacer y nueva partida.
@@ -78,15 +96,20 @@ Condiciones:
 - **Guardado automático:** después de cada acción. Al volver a abrir, la partida sigue donde estaba, con su tiempo y su historial de deshacer. Si los datos guardados están dañados, empezar de cero sin romperse.
 - **Tiempo:** se pausa cuando la pestaña no está visible.
 - **Estadísticas y récords, solo míos y por dificultad:** partidas jugadas, ganadas, porcentaje, racha actual y mejor racha, mejor puntaje, mejor tiempo y menos movimientos. Una partida cuenta como jugada desde el primer movimiento; si la abandono después, es derrota. Botón para borrar todo, con confirmación.
-- **Sonidos:** generados con Web Audio, sin archivos, distintos por estilo: levantar, apoyar, movimiento inválido, repartir, escalera completa y victoria. Botón de silencio que queda guardado.
-- **Animaciones:** repartir, dar vuelta, retirar una escalera y una celebración propia de cada estilo al ganar. Cortas, sin bloquear el juego, y reducidas si el sistema pide menos movimiento.
+- **Sonidos:** de cartas y madera, generados con Web Audio, sin archivos: levantar, apoyar, movimiento inválido, repartir, escalera completa y victoria. Botón de silencio que queda guardado.
+- **Animaciones:** repartir, dar vuelta, levantar, retirar una escalera y una celebración elegante al ganar. Fluidas y cortas, sin bloquear el juego, y reducidas si el sistema pide menos movimiento.
+- **Instalable y sin conexión:** se puede instalar como app (manifiesto e íconos propios) y, después de la primera visita, el juego completo (cartas, maderas, tipografía) anda sin internet, con un service worker hecho a mano, sin dependencias.
 
 ## Organización del código
 
 - `src/game/`: reglas en funciones puras, sin React ni acceso al navegador.
 - `src/hooks/`: estado de la partida (con `useReducer`), arrastre, sonido y guardado.
 - `src/components/`: componentes visuales.
-- `src/themes/`: un CSS por estilo.
+- `src/offline/`: el service worker para instalarlo y jugar sin conexión.
+- `src/styles/`: el CSS del estilo Moderno, sus maderas y dorsos, y la tipografía.
+- `src/cards/`: las caras y los palos de las cartas, generados desde el mazo de RevK.
+- `assets-src/`: los archivos originales de terceros (mazo de RevK), con su origen y licencia.
+- `scripts/`: herramientas que preparan esos archivos (por ejemplo, la que optimiza las cartas).
 
 ## Forma de trabajo
 
@@ -94,11 +117,15 @@ Trabajá por etapas. Al terminar cada una, decime cómo probarla y esperá mi co
 
 1. Reglas del juego y sus pruebas.
 2. Tablero jugable con arrastre, tocar y tocar, y deshacer, con un estilo básico.
-3. Los 4 estilos y el selector.
+3. Los 4 estilos y el selector (reemplazados después por el estilo Moderno).
 4. Guardado, estadísticas y récords.
 5. Sonidos y animaciones.
-6. Ajustes para celular, revisión final y un README para el portfolio.
+6. Estilo Moderno, en este orden:
+   1. Mostrar la mesa en ébano con un K, una Q, una J, un as y algunas numeradas, y esperar confirmación.
+   2. Completar el estilo y la personalización, y que se pueda instalar y jugar sin conexión.
+   3. Eliminar los 4 estilos viejos, su selector, tipografías, sonidos, animaciones y pruebas que ya no se usen.
+7. Ajustes para celular, revisión final y un README para el portfolio.
 
 Las pruebas de la etapa 1 tienen que cubrir: reparto inicial y cantidad de cartas por dificultad, movimientos válidos e inválidos, bloqueo del reparto con columnas vacías, retiro de escaleras, victoria y deshacer.
 
-Empezá por la etapa 1.
+Las etapas 1 a 5 están terminadas y confirmadas. La 6 está terminada y espera confirmación; después sigue la 7.

@@ -1,6 +1,6 @@
 // El tablero: las 10 columnas, la selección de "tocar y tocar" y el arrastre.
 
-import { memo, useState } from 'react'
+import { memo, useLayoutEffect, useState } from 'react'
 import { canMove, isWon } from '../game/game.js'
 import { canPickUp } from '../game/rules.js'
 import { resolveTap } from '../game/selection.js'
@@ -9,20 +9,21 @@ import { useCardDrag } from '../hooks/useCardDrag.js'
 import { useElementSize } from '../hooks/useElementSize.js'
 import Card from './Card.jsx'
 import Column from './Column.jsx'
-import { boardMetrics, columnLayout } from './layout.js'
+import { boardMetrics, columnLayout, tableWidth } from './layout.js'
 import { shake } from './motion.js'
 
 /**
  * change: qué cambió en la última jugada (useGameChanges), para animarlo.
- * theme: el estilo actual; al cambiarlo se terminan las animaciones en curso.
  * onSound(name): toca un sonido ('pick' al levantar, 'invalid' si no se puede).
+ * onTableWidth(px): avisa el ancho que ocupan las columnas, para alinear con
+ *   ellas la barra de arriba y la franja de abajo.
  */
-function Board({ game, change, theme, onMove, onSound }) {
+function Board({ game, change, onMove, onSound, onTableWidth }) {
   const [boardRef, { width, height }] = useElementSize()
   const measured = width > 0 && height > 0
   const leavingRuns = useBoardAnimations(boardRef, change, {
     ready: measured,
-    resetKey: `${theme} ${width} ${height}`,
+    resetKey: `${width} ${height}`,
   })
 
   // La selección recuerda a qué partida pertenece. Si la partida cambia
@@ -76,7 +77,11 @@ function Board({ game, change, theme, onMove, onSound }) {
 
   const metrics = boardMetrics(width, height)
   const { cardW, cardH, gap, upGaps } = metrics
-  // Variables CSS con las medidas: los estilos dimensionan todo a partir de acá.
+  const table = measured ? tableWidth(metrics) : null
+  useLayoutEffect(() => {
+    if (table !== null) onTableWidth?.(table)
+  }, [table, onTableWidth])
+  // Variables CSS con las medidas: el CSS dimensiona todo a partir de acá.
   const style = {
     '--card-w': `${cardW}px`,
     '--card-h': `${cardH}px`,
@@ -130,6 +135,7 @@ function Board({ game, change, theme, onMove, onSound }) {
             <Card
               key={card.id}
               card={card}
+              face={metrics.compact ? 'simple' : 'full'}
               top={dragOffsets[drag.index + i] - dragOffsets[drag.index]}
             />
           ))}
@@ -139,6 +145,6 @@ function Board({ game, change, theme, onMove, onSound }) {
   )
 }
 
-// memo: si las props (game, change, theme y las funciones) no cambiaron, React reutiliza el dibujo
+// memo: si las props (game, change y las funciones) no cambiaron, React reutiliza el dibujo
 // anterior. Así el reloj, que se actualiza cada segundo, no redibuja las cartas.
 export default memo(Board)
