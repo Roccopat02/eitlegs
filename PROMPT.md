@@ -87,7 +87,7 @@ El juego tiene un único estilo, "Moderno". (Antes había 4 estilos retro con un
 - En pantallas grandes las cartas crecen para aprovechar el ancho y el alto, sin que una columna larga se salga. La barra de arriba y la franja de abajo se alinean con las columnas.
 - Si una columna es larga, las cartas se superponen más para que entre en la pantalla.
 - En celular las cartas muestran solo valor y palo, grandes y legibles.
-- Siempre visibles: movimientos, repartos restantes, escaleras completas, deshacer, nueva partida y pausa. El puntaje y el tiempo también, salvo que los oculte en Opciones.
+- Siempre visibles: movimientos, repartos restantes, escaleras completas, deshacer y pausa. El puntaje y el tiempo también, salvo que los oculte en Opciones. Nueva partida va en el menú de pausa y en el inicio.
 - El botón de sonido no se mueve cuando el mazo se achica.
 - Todos los textos en español rioplatense.
 
@@ -104,7 +104,7 @@ El juego tiene un único estilo, "Moderno". (Antes había 4 estilos retro con un
 ## Pantallas y menús
 
 - **Pantalla de inicio:** Continuar (con dificultad, tiempo y puntaje de la partida guardada), Nueva partida, Estadísticas, Personalizar, Opciones y Cómo jugar.
-- **Pausa,** con un botón y con Esc: Seguir, Reiniciar este mismo reparto, Nueva partida, Opciones, Cómo jugar e Ir al inicio. Esc primero cancela la selección o cierra la ventana abierta.
+- **Pausa,** con un botón y con Esc: Seguir, Reiniciar este mismo reparto, Nueva partida, Personalizar, Estadísticas, Opciones, Cómo jugar e Ir al inicio. Esc primero cancela la selección o cierra la ventana abierta.
 - **Confirmación** antes de reiniciar o abandonar una partida empezada (cuenta como perdida).
 - **Opciones,** guardadas: volumen, silencio, velocidad de animaciones (normal, rápida o sin), mostrar u ocultar tiempo y puntaje, mazo a la izquierda o a la derecha, y baraja de 4 colores (diamantes azules y tréboles verdes).
 - **Cómo jugar:** corto y visual, con ejemplos hechos con las cartas del juego, y la lista de atajos.
@@ -139,8 +139,36 @@ Trabajá por etapas. Al terminar cada una, decime cómo probarla y esperá mi co
    - Arreglos: el tiempo se pausa con cualquier ventana abierta y, en una partida retomada, sigue recién con la primera acción; con menos de 10 cartas en la mesa se puede repartir aunque haya columnas vacías; al repartir, ninguna carta se ve boca arriba antes de salir del mazo; el botón de sonido no se mueve cuando se achica el mazo.
    - Nuevo: pantalla de inicio, menú de pausa (botón y Esc), confirmación al reiniciar o abandonar, Opciones guardadas, Cómo jugar, aviso de partida sin salida y atajos de teclado (ver "Pantallas y menús").
    - Pruebas para las reglas nuevas. Sin pistas ni movimientos automáticos.
+6B. Rediseño de la interfaz, antes de la 7. Primero mostrar la pantalla de inicio y la barra, y esperar confirmación:
+   - Barra de arriba: a la izquierda, pausa y dificultad; al centro, los datos; a la derecha, Deshacer como botón principal, con ícono. Lo demás va en el menú de pausa (Nueva partida va solo ahí y en el inicio).
+   - Celular vertical: Deshacer y pausa abajo, al alcance del pulgar. Cartas con un solo palo, grande.
+   - Celular acostado: una sola barra angosta y las cartas usando todo el ancho.
+   - Logo propio de Eitlegs para el inicio, la barra y el ícono de la app.
+   - Íconos de una misma familia, incluidos en el proyecto.
+   - Valores de las cartas más gruesos y grandes.
+   - Selección más notoria: la carta se levanta y tiene un borde dorado claro. Al arrastrar, se ilumina la columna donde va a caer si es válida.
+   - Escaleras completas: el rey con su figura, en vez de una K simple.
+   - Victoria: una sola pantalla con puntaje, tiempo y movimientos comparados con mis récords, "¡Nuevo récord!" si corresponde, y botones Jugar de nuevo e Inicio.
+   - Estadísticas más visuales: lo importante en grande y un mensaje amable si todavía no hay partidas.
+   - Ventanas y pantallas con transiciones suaves y el mismo diseño, incluidas las de la 6A (inicio, pausa, opciones, cómo jugar y sin salida).
+   - Personalizar y Estadísticas también en el menú de pausa, para cambiar la mesa y el dorso sin salir de la partida.
+   - Ajustes después de confirmar el inicio y la barra:
+     - Deshacer, durante la partida: vidrio oscuro con ícono y borde dorados. El dorado pleno queda solo para la acción principal de las ventanas y el inicio.
+     - Versión simplificada del logo para tamaños chicos (patas más gruesas, pica más grande), en la barra del celular y en el ícono de la pestaña.
+     - En pantallas grandes, el logo y el menú del inicio un 20-25 % más grandes.
+     - En celular, al tocar un dato de la barra se muestra qué es. Cómo jugar tiene una referencia corta de esos íconos.
+     - El menú de pausa con los mismos íconos y el mismo diseño que el inicio.
+     - En celular vertical, cartas más altas y más separadas, para aprovechar la mesa.
+   - Correcciones antes de confirmar la 6B:
+     - Celular vertical: la separación de las cartas visibles baja de a poco a medida que crece la columna y usa siempre todo el alto disponible. Los renglones finos, solo cuando de verdad no entra. Con pruebas de columnas de 5 a 25 cartas en 360x640 y 390x844.
+     - Toda ventana se abre desde arriba, aunque el foco vaya a un botón de abajo.
+     - Barra de desplazamiento fina y oscura, acorde al diseño.
+     - Todos los textos entran en su recuadro a 360 px ("Movimientos" en Estadísticas y Victoria).
+     - En "No quedan jugadas", el botón "Ver la mesa".
+     - El borde de foco nunca queda en una carta tapada (después de mover con el mouse, usar el teclado o Deshacer).
+     - En pantallas táctiles no se muestran los atajos de teclado en Cómo jugar.
 7. Ajustes para celular, revisión final y un README para el portfolio.
 
 Las pruebas de la etapa 1 tienen que cubrir: reparto inicial y cantidad de cartas por dificultad, movimientos válidos e inválidos, bloqueo del reparto con columnas vacías, retiro de escaleras, victoria y deshacer. Las de la 6A suman: repartir con menos de 10 cartas, partida sin salida, reiniciar el mismo reparto (y cómo cuenta en estadísticas y en el guardado), cuándo corre el reloj, opciones guardadas, atajos y qué hace Esc.
 
-Las etapas 1 a 6 están terminadas y confirmadas. La 6A está terminada y espera confirmación; después sigue la 7.
+Las etapas 1 a 6 y la 6A están terminadas y confirmadas. La 6B está terminada y espera confirmación; después sigue la 7.

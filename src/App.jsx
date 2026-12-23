@@ -4,15 +4,18 @@
 // cerrarla vuelve la de abajo: por ejemplo, Pausa → Opciones → Listo vuelve a
 // Pausa. La pantalla de inicio es la primera de la pila al abrir el juego.
 // Con cualquier ventana abierta el reloj se para.
+//
+// Al abrir o cerrar una ventana, la pantalla cambia con un fundido corto
+// (View Transitions, ver changeStack).
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import AppearanceDialog from './components/AppearanceDialog.jsx'
 import Board from './components/Board.jsx'
-import Celebration from './components/Celebration.jsx'
 import ConfirmDialog from './components/ConfirmDialog.jsx'
 import HelpDialog from './components/HelpDialog.jsx'
 import HomeScreen from './components/HomeScreen.jsx'
-import Hud from './components/Hud.jsx'
+import Hud, { ThumbBar } from './components/Hud.jsx'
 import NewGameDialog from './components/NewGameDialog.jsx'
 import Notice from './components/Notice.jsx'
 import OptionsDialog from './components/OptionsDialog.jsx'
@@ -20,9 +23,10 @@ import PauseMenu from './components/PauseMenu.jsx'
 import StatsDialog from './components/StatsDialog.jsx'
 import StuckDialog from './components/StuckDialog.jsx'
 import Tray from './components/Tray.jsx'
-import WinDialog from './components/WinDialog.jsx'
+import VictoryScreen from './components/VictoryScreen.jsx'
 import { ALWAYS_ACTIVE, escapeAction, isTypingTarget, shortcutFor } from './components/shortcuts.js'
 import { canDeal, canUndo, dealsLeft, getScore, isInProgress, isStuck, isWon } from './game/game.js'
+import { compareWithRecords } from './game/stats.js'
 import { ANIMATION_FACTOR } from './hooks/options.js'
 import { useAppearance } from './hooks/useAppearance.js'
 import { useGame } from './hooks/useGame.js'
@@ -34,15 +38,32 @@ import './styles/moderno.css'
 
 const CONFIRM_TEXTS = {
   new: {
+    icon: 'newGame',
     title: '¿Abandonar la partida?',
     text: 'La partida en curso va a contar como perdida en las estadísticas.',
     confirmLabel: 'Abandonar',
   },
   restart: {
+    icon: 'restart',
     title: '¿Reiniciar el reparto?',
     text: 'Volvés a empezar con las mismas cartas, desde cero. La partida en curso va a contar como perdida.',
     confirmLabel: 'Reiniciar',
   },
+}
+
+/**
+ * Cambia la pila de ventanas con un fundido corto entre la pantalla de antes y
+ * la de después. startViewTransition saca una foto de la pantalla, aplica el
+ * cambio y funde una en la otra. flushSync hace que React dibuje el cambio en
+ * el acto, para que la foto de "después" ya lo tenga. Sin soporte del
+ * navegador, o sin animaciones, el cambio es directo.
+ */
+function changeStack(setStack, update, animate) {
+  if (!animate || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setStack(update)
+    return
+  }
+  document.startViewTransition(() => flushSync(() => setStack(update)))
 }
 
 function toggleFullscreen() {
@@ -57,9 +78,9 @@ function toggleFullscreen() {
 export default function App() {
   // useState guarda un valor propio del componente; al cambiarlo con su
   // función (setX), React vuelve a dibujar el componente con el valor nuevo.
-  const [stack, setStack] = useState([{ type: 'home' }])
+  const [stack, rawSetStack] = useState([{ type: 'home' }])
   const top = stack.at(-1) ?? null
-  const { game, elapsedMs, stats, newGame, restart, move, deal, undo, clearStats } = useGame({
+  const { game, elapsedMs, stats, recordsBefore, newGame, restart, move, deal, undo, clearStats } = useGame({
     paused: stack.length > 0,
   })
   const [options, changeOptions] = useOptions()
@@ -68,9 +89,8 @@ export default function App() {
   const change = useGameChanges(game)
   const [notice, setNotice] = useState(null)
   const clearNotice = useCallback(() => setNotice(null), [])
-  // La celebración se muestra una vez por victoria, hasta que termina sola.
-  const [celebrated, setCelebrated] = useState(null)
-  const endCelebration = useCallback(() => setCelebrated(change), [change])
+  const animate = options.animations !== 'sin'
+  const setStack = (update) => changeStack(rawSetStack, update, animate)
   // Ancho de las columnas, para alinear con ellas la barra de arriba y la franja de abajo.
   const [tableW, setTableW] = useState(null)
   // useRef da una "caja" que sobrevive entre dibujos. Pasada como ref al
@@ -89,7 +109,7 @@ export default function App() {
   // ---------- Ventanas ----------
 
   const open = (entry) => setStack((current) => [...current, entry])
-  const close = useCallback(() => setStack((current) => current.slice(0, -1)), [])
+  const close = () => setStack((current) => current.slice(0, -1))
   const closeAll = () => setStack([])
   const goHome = () => setStack([{ type: 'home' }])
 
@@ -200,7 +220,6 @@ export default function App() {
     home: () => (
       <HomeScreen
         resume={resume}
-        fourColor={options.fourColor}
         onContinue={closeAll}
         onNewGame={() => open({ type: 'new-game' })}
         onStats={() => open({ type: 'stats' })}
@@ -211,9 +230,12 @@ export default function App() {
     ),
     pause: () => (
       <PauseMenu
+        resume={resume}
         onResume={close}
         onRestart={requestRestart}
         onNewGame={() => open({ type: 'new-game' })}
+        onAppearance={() => open({ type: 'appearance' })}
+        onStats={() => open({ type: 'stats' })}
         onOptions={() => open({ type: 'options' })}
         onHelp={() => open({ type: 'help' })}
         onHome={goHome}
@@ -242,6 +264,7 @@ export default function App() {
       {game && (
         <>
           <Hud
+            difficulty={game.difficulty}
             score={getScore(game)}
             moves={game.moves}
             elapsedMs={elapsedMs}
@@ -251,7 +274,6 @@ export default function App() {
             showTime={options.showTime}
             canUndo={canUndo(game)}
             onUndo={undo}
-            onNewGame={() => open({ type: 'new-game' })}
             onPause={() => open({ type: 'pause' })}
           />
           <Board
@@ -270,11 +292,11 @@ export default function App() {
             onDeal={handleDeal}
             muted={muted}
             onToggleMuted={toggleMuted}
+            fourColor={options.fourColor}
           />
+          <ThumbBar canUndo={canUndo(game)} onUndo={undo} onPause={() => open({ type: 'pause' })} />
         </>
       )}
-
-      {change.won && celebrated !== change && options.animations !== 'sin' && <Celebration onDone={endCelebration} />}
 
       <Notice notice={notice} onDone={clearNotice} />
 
@@ -288,17 +310,23 @@ export default function App() {
           onUndo={undo}
           onRestart={requestRestart}
           onNewGame={() => open({ type: 'new-game' })}
+          onLook={() => setStuckDismissed(game)}
         />
       )}
 
       {winOpen && (
-        <WinDialog
+        <VictoryScreen
+          difficulty={game.difficulty}
           score={getScore(game)}
           moves={game.moves}
           elapsedMs={elapsedMs}
-          // Recién ganada, la ventana espera un momento para dejar ver la celebración.
-          delayed={change.won && celebrated !== change && options.animations !== 'sin'}
-          onNewGame={() => open({ type: 'new-game' })}
+          records={
+            recordsBefore &&
+            compareWithRecords({ score: getScore(game), time: Math.round(elapsedMs), moves: game.moves }, recordsBefore)
+          }
+          // Recién ganada: chispas, y el resultado entra un momento después.
+          celebrate={change.won && animate}
+          onPlayAgain={() => startNewGame(game.difficulty)}
           onHome={goHome}
         />
       )}

@@ -53,110 +53,188 @@ button {
 }
 
 /* ---------- Barra superior ----------
-   En celular: título, botones y datos en tres filas. En pantallas anchas se juntan. */
+   Tres partes: pausa y dificultad a la izquierda, los datos al centro y
+   Deshacer a la derecha. Los costados se reparten por partes iguales el lugar
+   que sobra, así los datos quedan siempre centrados. */
 
-/* La barra y la franja miden lo mismo que las columnas y quedan alineadas con ellas. */
+/* La barra y las franjas de abajo miden lo mismo que las columnas y quedan alineadas con ellas. */
 .hud,
-.tray {
+.tray,
+.thumb-bar {
   width: var(--table-w, auto);
   max-width: calc(100% - 12px);
   margin-inline: auto;
 }
 
+/* Por encima del tablero, para que el cartelito de un dato no quede tapado por las cartas. */
 .hud {
+  position: relative;
+  z-index: 5;
   display: grid;
-  grid-template-areas: 'bar' 'menu' 'stats';
-  grid-template-columns: minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
   align-items: center;
-  gap: 4px 12px;
+  gap: 12px;
   padding: 6px 0;
 }
 
-.hud__bar {
-  grid-area: bar;
+.hud__left {
   display: flex;
   align-items: center;
+  gap: 10px;
   min-width: 0;
 }
 
-.hud__title {
+.hud__right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hud__brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-size: 1rem;
+  font: inherit;
   white-space: nowrap;
 }
 
-.hud__menu {
-  grid-area: menu;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.hud__logo {
+  flex: none;
+  display: block;
 }
 
-.hud__stats {
-  grid-area: stats;
-  display: flex;
-  justify-content: space-between;
-  gap: 4px 10px;
-}
-
-.stat {
+.hud__names {
   display: flex;
   flex-direction: column;
-  min-width: 0;
   line-height: 1.15;
 }
 
-.stat__label {
-  font-size: 0.7rem;
+.hud__difficulty,
+.hud__suits {
+  display: inline-flex;
+  align-items: center;
+}
+
+.hud__difficulty {
+  gap: 6px;
+}
+
+.hud__suits {
+  gap: 2px;
+}
+
+.hud__stats {
+  display: flex;
+  justify-content: center;
+  gap: 4px 20px;
+}
+
+/* Cada dato es un botón: en el celular, al tocarlo muestra su nombre. */
+.stat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  line-height: 1.15;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+@media (max-width: 999px) {
+  .stat {
+    cursor: pointer;
+  }
 }
 
 .stat__value {
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 640px) {
-  .hud {
-    grid-template-areas: 'bar menu' 'stats stats';
-    grid-template-columns: auto minmax(0, 1fr);
+.stat__icon {
+  flex: none;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* Franja del pulgar: solo en el celular vertical. */
+.thumb-bar {
+  display: none;
+}
+
+/* Oculto a la vista, pero lo leen los lectores de pantalla. */
+.visually-hidden,
+.stat__label.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Pantallas medianas: sin el nombre del juego ni los títulos de los datos;
+   quedan el logo y los íconos. */
+@media (max-width: 999px) {
+  .hud__title {
+    display: none;
   }
 
-  .hud__menu {
-    justify-content: flex-end;
-  }
-
-  .hud__stats {
-    justify-content: flex-start;
-    gap: 4px 24px;
+  .stat__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
-@media (min-width: 1100px) {
+/* Celular vertical: arriba, la dificultad y los datos; pausa y Deshacer
+   bajan a la franja del pulgar. */
+@media (max-width: 639px) and (orientation: portrait) {
   .hud {
-    grid-template-areas: 'bar stats menu';
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .hud .hud__pause,
+  .hud .hud__right {
+    display: none;
+  }
+
+  /* El logo arriba y la dificultad debajo, así los datos tienen más lugar. */
+  .hud__brand {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .hud__stats {
+    justify-content: space-between;
+    gap: 4px 6px;
+  }
+
+  .thumb-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0 max(10px, env(safe-area-inset-bottom));
   }
 }
 
 .btn {
   cursor: pointer;
   padding: 6px 12px;
-}
-
-/* En pantallas angostas algunos botones usan un texto más corto para que
-   entren todos en una fila. */
-.label-short {
-  display: none;
-}
-
-@media (max-width: 639px) {
-  .label-long {
-    display: none;
-  }
-
-  .label-short {
-    display: inline;
-  }
 }
 
 .btn:disabled {
@@ -261,29 +339,11 @@ button {
   --suit-size: var(--label-suit-size);
 }
 
-.card__center {
-  position: absolute;
-  inset: var(--row-h) 0 0;
-  display: grid;
-  place-items: center;
-}
-
-.card__center .suit {
-  --suit-size: var(--center-suit-size);
-}
-
-/* PC: cartas anchas, valor y palo arriba a la izquierda y un palo grande al centro. */
-.card {
-  --rank-size: calc(var(--card-w) * 0.22 * var(--rank-k, 1));
-  --label-suit-size: calc(var(--card-w) * 0.18);
-  --center-suit-size: calc(var(--card-w) * 0.5);
-}
-
-/* Celular, columna larga: valor y palo en una fila, centrados. */
+/* Las cartas de PC usan el SVG del mazo; estas medidas son las de celular.
+   Celular, columna larga: valor y palo en una fila, centrados. */
 .is-compact .card {
-  --rank-size: calc(var(--card-w) * 0.38 * var(--rank-k, 1));
-  --label-suit-size: calc(var(--card-w) * 0.3);
-  --center-suit-size: calc(var(--card-w) * 0.55);
+  --rank-size: calc(var(--card-w) * 0.4 * var(--rank-k, 1));
+  --label-suit-size: calc(var(--card-w) * 0.32);
 }
 
 .is-compact .card__label {
@@ -292,23 +352,19 @@ button {
   padding: 0;
 }
 
-/* Celular, columna con lugar: el palo debajo del valor, los dos grandes. */
+/* Celular, columna con lugar: el palo debajo del valor, los dos grandes.
+   Crecen con lo que asoma cada carta en su columna (--gap-h, lo pone
+   Column.jsx), sin pasarse del ancho. */
 .labels-stack .card {
-  --rank-size: calc(var(--card-w) * 0.5 * var(--rank-k, 1));
-  --label-suit-size: calc(var(--card-w) * 0.4);
-  /* Con cartas bajas, el palo del centro se achica para no quedar cortado. */
-  --center-suit-size: max(0px, min(calc(var(--card-w) * 0.55), calc(var(--card-h) - var(--stack-h) - 4px)));
+  --rank-size: min(calc(var(--card-w) * 0.7 * var(--rank-k, 1)), calc(var(--gap-h, var(--stack-h)) * 0.5));
+  --label-suit-size: min(calc(var(--card-w) * 0.6), calc(var(--gap-h, var(--stack-h)) * 0.4));
 }
 
 .labels-stack .card__label {
   flex-direction: column;
   justify-content: center;
-  gap: 2px;
-  height: var(--stack-h);
-}
-
-.labels-stack .card__center {
-  inset: var(--stack-h) 0 0;
+  gap: 1px;
+  height: var(--gap-h, var(--stack-h));
 }
 
 .card__rank.is-wide {
@@ -392,10 +448,6 @@ button {
   --suit-size: 12px;
 }
 
-.mini__rank {
-  font-size: 0.8rem;
-}
-
 .stock {
   display: flex;
   padding: 0;
@@ -420,10 +472,6 @@ button {
     --suit-size: 18px;
   }
 
-  .mini__rank {
-    font-size: 1rem;
-  }
-
   .stock .mini--back + .mini--back {
     margin-left: -32px;
   }
@@ -434,10 +482,6 @@ button {
     width: 24px;
     height: 34px;
     --suit-size: 10px;
-  }
-
-  .mini__rank {
-    font-size: 0.7rem;
   }
 
   .stock .mini--back + .mini--back {
@@ -480,37 +524,6 @@ button {
   margin-top: 14px;
 }
 
-.option-list {
-  display: grid;
-  gap: 8px;
-}
-
-.btn--big {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  width: 100%;
-  padding: 10px 14px;
-  text-align: left;
-}
-
-.btn__detail {
-  font-size: 0.8rem;
-}
-
-.win-stats {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 6px 16px;
-  margin: 0;
-}
-
-.win-stats dd {
-  margin: 0;
-  text-align: right;
-}
-
 .notice-area {
   position: fixed;
   left: 50%;
@@ -523,6 +536,13 @@ button {
 .notice {
   padding: 8px 14px;
   white-space: nowrap;
+}
+
+/* En el celular vertical el aviso va arriba de la franja del pulgar. */
+@media (max-width: 639px) and (orientation: portrait) {
+  .notice-area {
+    bottom: 150px;
+  }
 }
 
 /* ---------- Estadísticas ---------- */
@@ -546,8 +566,9 @@ button {
   padding: 6px 8px;
 }
 
-.sound-icon {
+.btn .icon {
   display: block;
+  flex: none;
   width: 20px;
   height: 20px;
 }
@@ -563,68 +584,63 @@ button {
   pointer-events: none;
 }
 
-/* Celebración al ganar: encima del tablero y debajo de la ventana, sin tapar
-   los toques. Las chispas y los textos los dibuja moderno.css. */
-.celebration {
-  position: fixed;
-  inset: 0;
-  z-index: 19;
-  overflow: hidden;
-  pointer-events: none;
-  animation: celebration-out 0.6s ease-in 2.8s forwards;
-}
+/* ---------- Celular acostado ---------- */
 
-@keyframes celebration-out {
-  to {
-    opacity: 0;
-  }
-}
-
-.celebration__piece {
-  position: absolute;
-  display: block;
-}
-
-.celebration__text {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 26%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  text-align: center;
-}
-
-.celebration__text > span {
-  display: block;
-}
-
-/* La ventana de victoria espera a que la celebración se luzca un momento. */
-.modal-backdrop.is-delayed {
-  animation: modal-delayed 0.3s ease-out 1.2s backwards;
-}
-
-@keyframes modal-delayed {
-  from {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .modal-backdrop.is-delayed {
-    animation: none;
+/* Celular acostado: la barra de arriba y la franja de abajo se juntan en
+   una sola fila angosta, y el tablero se queda con todo el resto. */
+@media (max-height: 499px) and (orientation: landscape) {
+  .app {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'left stats sound stock right'
+      'board board board board board';
+    align-items: center;
+    column-gap: 10px;
+    padding: 4px max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left));
   }
 
-  /* Con menos movimiento queda solo el texto, que aparece y se va. */
-  .celebration__piece {
+  .app[data-stock='left'] {
+    grid-template-areas:
+      'left stock stats sound right'
+      'board board board board board';
+  }
+
+  .hud,
+  .tray {
+    display: contents;
+  }
+
+  .hud__left {
+    grid-area: left;
+  }
+
+  .hud__stats {
+    grid-area: stats;
+    justify-self: center;
+  }
+
+  .hud__right {
+    grid-area: right;
+  }
+
+  .tray__sound {
+    grid-area: sound;
+  }
+
+  .stock {
+    grid-area: stock;
+  }
+
+  /* Las escaleras completas se cuentan en los datos. */
+  .tray__runs {
     display: none;
   }
 
-  .celebration__text > span {
-    animation: none !important;
-    clip-path: none !important;
+  .board {
+    grid-area: board;
+    align-self: stretch;
+    margin: 4px 0 0;
   }
 }

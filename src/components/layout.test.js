@@ -19,10 +19,25 @@ describe('tamaño de las cartas', () => {
     expect(phone.cardH / phone.cardW).toBeGreaterThan(desktop.cardH / desktop.cardW)
   })
 
-  it('en un celular acostado, con poco alto, no se estiran', () => {
-    const landscape = boardMetrics(700, 220)
-    expect(landscape.compact).toBe(true)
+  it('en un celular acostado las cartas usan todo el ancho y no se estiran', () => {
+    const landscape = boardMetrics(824, 340)
+    expect(tableWidth(landscape)).toBeGreaterThan(824 * 0.95)
     expect(landscape.cardH / landscape.cardW).toBeCloseTo(1.4, 1)
+  })
+
+  it('en un celular vertical, con alto de sobra, las cartas se separan más', () => {
+    const tall = boardMetrics(378, 660)
+    expect(tall.upGaps.stack).toBeGreaterThan(tall.cardW * 1.5)
+    // Una columna común (5 boca abajo y 8 boca arriba) entra entera, con el palo debajo del valor.
+    const down = Array.from({ length: 5 }, () => c(3, 'spades', false))
+    const common = [...down, ...Array.from({ length: 8 }, (_, i) => c(13 - i))]
+    const { offsets, labels } = columnLayout(common, tall, 660)
+    expect(labels).toBe('stack')
+    expect(offsets.at(-1) + tall.cardH).toBeLessThanOrEqual(660)
+    // Una más larga también entra: pasa a valor y palo en una fila.
+    const long = [...down, ...Array.from({ length: 13 }, (_, i) => c(13 - i))]
+    const longLayout = columnLayout(long, tall, 660)
+    expect(longLayout.offsets.at(-1) + tall.cardH).toBeLessThanOrEqual(660)
   })
 })
 
@@ -90,4 +105,60 @@ describe('pantallas grandes', () => {
   it('el ancho de la mesa es el de las 10 columnas con sus separaciones', () => {
     expect(tableWidth({ cardW: 100, gap: 10 })).toBe(1090)
   })
+})
+
+describe('celular vertical: la separación baja de a poco', () => {
+  // Tableros medidos en el navegador: 360 × 640 y 390 × 844, sin la barra ni las franjas.
+  const boards = [
+    ['360 × 640', 348, 457],
+    ['390 × 844', 378, 661],
+  ]
+  // Columnas de 5 a 25 cartas: 4 o 5 boca abajo y el resto boca arriba.
+  const columnOf = (total, down) => [
+    ...Array.from({ length: down }, () => c(3, 'spades', false)),
+    ...Array.from({ length: total - down }, (_, i) => c(13 - (i % 13))),
+  ]
+  const sizes = Array.from({ length: 21 }, (_, i) => i + 5)
+
+  for (const [name, width, height] of boards) {
+    const m = boardMetrics(width, height)
+
+    for (const down of [4, 5]) {
+      const layouts = sizes.map((total) => ({ total, ...columnLayout(columnOf(total, down), m, height) }))
+
+      it(`${name}, ${down} boca abajo: ninguna columna se sale`, () => {
+        for (const { offsets } of layouts) expect(offsets.at(-1) + m.cardH).toBeLessThanOrEqual(height)
+      })
+
+      it(`${name}, ${down} boca abajo: usa todo el alto, salvo que ya estén lo más separadas posible`, () => {
+        for (const { offsets, gap } of layouts) {
+          const bottom = offsets.at(-1) + m.cardH
+          if (gap < m.upGaps.stack) expect(bottom).toBeGreaterThan(height - 20)
+        }
+      })
+
+      it(`${name}, ${down} boca abajo: con cada carta de más, la separación baja de a poco`, () => {
+        for (let i = 1; i < layouts.length; i++) {
+          const [before, after] = [layouts[i - 1], layouts[i]]
+          expect(after.gap).toBeLessThanOrEqual(before.gap)
+          // Nunca un salto brusco: con una carta más, cada una asoma como mucho un 15 % menos.
+          expect(after.gap).toBeGreaterThanOrEqual(Math.floor(before.gap * 0.85) - 1)
+        }
+      })
+
+      it(`${name}, ${down} boca abajo: valor y palo en una fila solo cuando uno arriba del otro no entra`, () => {
+        for (const { total, labels } of layouts) {
+          const ups = total - down - 1
+          const fitsStacked = down * m.downGap + ups * m.upGaps.stackMin <= height - m.cardH
+          expect(labels).toBe(fitsStacked ? 'stack' : 'row')
+        }
+      })
+    }
+
+    it(`${name}: 4 boca abajo y 9 boca arriba sigue con el palo debajo del valor`, () => {
+      const { labels, gap } = columnLayout(columnOf(13, 4), m, height)
+      expect(labels).toBe('stack')
+      expect(gap).toBeGreaterThanOrEqual(m.upGaps.stackMin)
+    })
+  }
 })

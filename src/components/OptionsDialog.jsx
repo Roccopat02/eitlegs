@@ -18,7 +18,7 @@ function Section({ title, children }) {
 
 export default function OptionsDialog({ options, onChange, muted, onToggleMuted, onClose }) {
   return (
-    <Modal title="Opciones" className="modal-backdrop--light">
+    <Modal title="Opciones" icon="options" className="modal-backdrop--light">
       <Section title="Sonido">
         <Switch label="Silencio" checked={muted} onChange={onToggleMuted} />
         <label className="slider">

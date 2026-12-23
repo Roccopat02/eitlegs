@@ -7,7 +7,7 @@
 
 import { useEffect, useMemo, useReducer, useRef } from 'react'
 import { deal, moveCards, newGame, restartGame, undo } from '../game/game.js'
-import { clearStats, syncStats } from '../game/stats.js'
+import { clearStats, recordBeforeWin, syncStats } from '../game/stats.js'
 import { clockRunning } from './clock.js'
 import { loadSession, loadStats, saveSession, saveStats } from './storage.js'
 
@@ -17,13 +17,16 @@ import { loadSession, loadStats, saveSession, saveStats } from './storage.js'
 //   reloj hasta la primera acción.
 // - round: cambia con cada partida nueva o reiniciada, para descartar los
 //   tics del reloj que lleguen tarde de la anterior.
+// - recordsBefore: al ganar, los récords de esa dificultad como estaban antes
+//   de la victoria, para compararlos en la pantalla de victoria. No se guarda:
+//   si se vuelve a abrir una partida ya ganada, la pantalla no compara.
 
 /** Estado inicial: la partida guardada (si hay y está sana) y las estadísticas. */
 function loadInitialSession() {
   const saved = loadSession()
   const game = saved?.game ?? null
   const elapsedMs = saved?.elapsedMs ?? 0
-  return { game, elapsedMs, stats: syncStats(loadStats(), game, elapsedMs), active: false, round: 0 }
+  return { game, elapsedMs, stats: syncStats(loadStats(), game, elapsedMs), active: false, round: 0, recordsBefore: null }
 }
 
 /** Una jugada que cambió la partida también pone en marcha el reloj. */
@@ -32,7 +35,7 @@ function withGame(session, game) {
 }
 
 function freshGame(session, game) {
-  return { ...session, game, elapsedMs: 0, active: false, round: session.round + 1 }
+  return { ...session, game, elapsedMs: 0, active: false, round: session.round + 1, recordsBefore: null }
 }
 
 // Después de cada cambio de la partida se ponen al día las estadísticas.
@@ -42,7 +45,9 @@ function reducer(session, action) {
   const next = gameReducer(session, action)
   if (next === session) return session
   const stats = syncStats(next.stats, next.game, next.elapsedMs)
-  return stats === next.stats ? next : { ...next, stats }
+  if (stats === next.stats) return next
+  const recordsBefore = recordBeforeWin(next.stats, stats)
+  return recordsBefore ? { ...next, stats, recordsBefore } : { ...next, stats }
 }
 
 function gameReducer(session, action) {
@@ -100,7 +105,7 @@ export function useGame({ paused = false } = {}) {
   useGameClock(running, session.round, dispatch)
   useAutoSave(session)
 
-  return { game, elapsedMs: session.elapsedMs, stats: session.stats, ...actions }
+  return { game, elapsedMs: session.elapsedMs, stats: session.stats, recordsBefore: session.recordsBefore, ...actions }
 }
 
 // Guarda después de cada cambio: cada acción y cada tic del reloj (así el

@@ -69,6 +69,9 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
     }
   }
 
+  // Mientras se arrastra, la columna de destino se ilumina si el grupo puede caer ahí.
+  const [hoverCol, setHoverCol] = useState(null)
+
   const { drag, overlayRef, onPointerDown } = useCardDrag({
     canDrag: (t) => !isWon(game) && canPickUp(game.columns[t.col], t.index),
     onDragStart: () => {
@@ -76,6 +79,7 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
       onSound('pick')
     },
     onTap: handleTap,
+    onHover: setHoverCol,
     onDrop: (t, to) => {
       if (!canMove(game, t.col, t.index, to)) {
         // Soltar en su misma columna es arrepentirse, no un error.
@@ -86,6 +90,31 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
       return true
     },
   })
+
+  // El foco del teclado nunca queda en una carta tapada: boca abajo (Deshacer
+  // la volvió a dar vuelta) o debajo de otras que ya no se pueden levantar
+  // con ella. Después de cada cambio, si pasa eso, el foco va a la última
+  // carta de su columna (o a la columna, si quedó vacía).
+  useLayoutEffect(() => {
+    const focused = document.activeElement
+    if (!focused?.classList?.contains('card') || !boardRef.current?.contains(focused)) return
+    const columnEl = focused.closest('[data-col]')
+    const column = game.columns[Number(columnEl.dataset.col)]
+    const index = Number(focused.dataset.index)
+    if (focused.classList.contains('card--up') && canPickUp(column, index)) return
+    const target = [...columnEl.querySelectorAll(':scope > .card--up')].at(-1) ?? columnEl
+    target.focus({ preventScroll: true })
+  }, [game, boardRef])
+
+  // Con el mouse las cartas no toman el foco (sí con Tab): si no, después de
+  // jugar con el mouse y apretar una tecla, el borde de foco aparecería en una
+  // carta cualquiera. El foco que hubiera afuera (un botón) se suelta, para
+  // que Enter o espacio no lo vuelvan a apretar sin querer.
+  const handleMouseDown = (e) => {
+    e.preventDefault()
+    const focused = document.activeElement
+    if (focused && focused !== document.body && !boardRef.current.contains(focused)) focused.blur()
+  }
 
   const metrics = boardMetrics(width, height)
   const { cardW, cardH, gap, upGaps } = metrics
@@ -102,6 +131,8 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
     '--stack-h': `${upGaps.stack ?? upGaps.row}px`,
   }
 
+  const dropTarget =
+    drag && hoverCol !== null && hoverCol !== drag.col && canMove(game, drag.col, drag.index, hoverCol) ? hoverCol : null
   const dragColumn = drag ? game.columns[drag.col] : null
   const dragLayout = dragColumn ? columnLayout(dragColumn, metrics, height) : null
   const dragOffsets = dragLayout?.offsets ?? []
@@ -122,6 +153,7 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
       className={`board${metrics.compact ? ' is-compact' : ''}`}
       style={style}
       onPointerDown={onPointerDown}
+      onMouseDown={handleMouseDown}
     >
       {measured && (
         <div className="board__columns">
@@ -135,6 +167,7 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
               fourColor={fourColor}
               selectedFrom={selection?.col === col ? selection.index : null}
               hiddenFrom={drag?.col === col ? drag.index : null}
+              dropTarget={dropTarget === col}
               onKeyTap={handleTap}
               leaving={leavingByColumn[col]}
             />
@@ -143,7 +176,12 @@ function Board({ game, change, onMove, onSound, onTableWidth, speed = 1, fourCol
       )}
 
       {dragGroup.length > 0 && (
-        <div className={`drag-group labels-${dragLayout.labels}`} ref={overlayRef} aria-hidden="true">
+        <div
+          className={`drag-group labels-${dragLayout.labels}`}
+          ref={overlayRef}
+          style={{ '--gap-h': `${dragLayout.gap}px` }}
+          aria-hidden="true"
+        >
           {dragGroup.map((card, i) => (
             <Card
               key={card.id}

@@ -7,6 +7,7 @@
 // - Las figuras pasan de rojo, amarillo y azul a rojo, amarillo y negro: el
 //   azul (#44F) de los rellenos, las líneas y el marco se cambia por negro.
 // - Agranda el palo central de los ases: mucho el de picas, un poco los demás.
+// - Valores de las esquinas más gruesos y más grandes, para leerlos de lejos.
 // - Quita el contorno de la carta: el fondo blanco, el borde redondeado y la
 //   sombra los pone el CSS del juego.
 // - Achica el archivo: redondea las coordenadas a un decimal, compacta los
@@ -37,6 +38,10 @@ const SUIT_FILES = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' }
 
 // Baraja de 4 colores. Los mismos tonos usa el CSS (--four-diamonds, --four-clubs).
 export const FOUR_COLORS = { D: '#1559c4', C: '#127a3a' }
+
+// Valor de las esquinas: tamaño y posición (en el original, 32 en x -114.4, y -156).
+// Se agranda desde el mismo centro horizontal; el palo de abajo baja de -119 a -116.
+const INDEX = { size: 42, x: -119.4, y: -161, suitY: -116 }
 
 // Tamaño del palo central de los ases (en el original, 70 de 240 de ancho).
 const ACE_PIP = { S: 150, H: 90, D: 90, C: 90 }
@@ -177,6 +182,18 @@ export function optimizeCard(svg) {
     .replace(/ stroke-miterlimit="1.5"/g, '')
     // Etiquetas vacías: <x ...></x> → <x .../>
     .replace(/<(\w+)([^<>]*)><\/\1>/g, '<$1$2/>')
+    // Valores de las esquinas más gruesos: el trazo pasa de 80 a 125. El
+    // dibujo se achica un 10 % dentro de su símbolo para que el trazo más
+    // grueso no se corte en el borde.
+    .replace(
+      /(<symbol id="V\w+" viewBox="-500 -500 1000 1000">)(<path [^>]*?)stroke-width="80"([^>]*\/>)/g,
+      '$1<g transform="scale(.9)">$2stroke-width="125"$3</g>',
+    )
+    // …y más grandes: de 32 a 42 unidades. El palo de la esquina baja un poco
+    // para dejarles lugar, y los dos siguen entrando en lo que asoma de una
+    // carta tapada.
+    .replace(/(<use href="#V\w+") height="32" width="32" x="-114.4" y="-156"\/>/g, `$1 height="${INDEX.size}" width="${INDEX.size}" x="${INDEX.x}" y="${INDEX.y}"/>`)
+    .replace(/(<use href="#S\w+") height="26.769" width="26.769" x="-111.784" y="-119"\/>/g, `$1 height="26.769" width="26.769" x="-111.784" y="${INDEX.suitY}"/>`)
 
   // Los dibujos de las figuras están en una grilla de 1300 × 2000 que se
   // muestra a menos de 170 unidades de carta: ahí alcanza con números enteros.

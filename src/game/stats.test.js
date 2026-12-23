@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { deal, newGame, restartGame } from './game.js'
 import { deserializeSession, serializeSession } from './save.js'
-import { STATS_VERSION, clearStats, emptyStats, gameId, readStats, syncStats, winRate } from './stats.js'
+import { STATS_VERSION, clearStats, compareWithRecords, emptyStats, gameId, readStats, recordBeforeWin, syncStats, winRate } from './stats.js'
 import { makeState } from './testUtils.js'
 
 // Partidas de mentira: lo único que mira syncStats es si empezó, si se ganó,
@@ -228,5 +228,41 @@ describe('reiniciar el mismo reparto', () => {
     stats = syncStats(stats, deal(again), 0)
     expect(stats.byDifficulty.easy.played).toBe(2)
     expect(stats.byDifficulty.easy.won).toBe(0)
+  })
+})
+
+describe('récords en la pantalla de victoria', () => {
+  it('al ganar, devuelve los récords de antes de esa victoria', () => {
+    const before = playThrough(emptyStats(), [[won('easy', 1, 120), 90_000], [started('easy', 2)]])
+    const after = syncStats(before, won('easy', 2, 100), 80_000)
+    expect(recordBeforeWin(before, after)).toEqual(before.byDifficulty.easy)
+    expect(recordBeforeWin(before, after).fewestMoves).toBe(120)
+  })
+
+  it('sin victoria nueva no devuelve nada', () => {
+    const a = syncStats(emptyStats(), started('easy', 1, 1), 0)
+    const b = syncStats(a, started('easy', 1, 2), 0)
+    expect(recordBeforeWin(a, b)).toBeNull()
+    // Mirar la partida ya ganada tampoco es otra victoria.
+    const w = syncStats(b, won('easy', 1), 0)
+    expect(recordBeforeWin(w, syncStats(w, won('easy', 1), 0))).toBeNull()
+  })
+
+  it('borrar las estadísticas con la partida en curso no es ganar', () => {
+    const a = syncStats(emptyStats(), started('easy', 1), 0)
+    expect(recordBeforeWin(a, clearStats(started('easy', 1)))).toBeNull()
+  })
+
+  it('compara cada dato con su récord; el empate no es récord nuevo', () => {
+    const previous = { bestScore: 700, bestTime: 300_000, fewestMoves: 150 }
+    const r = compareWithRecords({ score: 720, time: 300_000, moves: 160 }, previous)
+    expect(r.score).toEqual({ value: 720, best: 700, isRecord: true })
+    expect(r.time).toEqual({ value: 300_000, best: 300_000, isRecord: false })
+    expect(r.moves).toEqual({ value: 160, best: 150, isRecord: false })
+  })
+
+  it('la primera victoria es récord en todo', () => {
+    const r = compareWithRecords({ score: 600, time: 1000, moves: 90 }, { bestScore: null, bestTime: null, fewestMoves: null })
+    expect([r.score.isRecord, r.time.isRecord, r.moves.isRecord]).toEqual([true, true, true])
   })
 })

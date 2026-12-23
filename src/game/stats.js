@@ -162,3 +162,34 @@ export function readStats(data) {
   stats.current = readCurrent(data.current)
   return stats
 }
+
+// ---------- Récords en la pantalla de victoria ----------
+
+/**
+ * Si entre `before` y `after` (dos estados de las estadísticas, antes y
+ * después de una acción) se ganó la partida contada, devuelve los récords de
+ * esa dificultad tal como estaban antes de ganar. Si no, null.
+ */
+export function recordBeforeWin(before, after) {
+  const prev = before.current
+  const next = after.current
+  if (!prev || !next || prev.done || !next.done || prev.id !== next.id) return null
+  // Borrar las estadísticas también marca la partida como terminada, pero
+  // sin sumar la victoria: eso no es ganar.
+  if (after.byDifficulty[next.difficulty].won !== before.byDifficulty[next.difficulty].won + 1) return null
+  return before.byDifficulty[next.difficulty]
+}
+
+/**
+ * Compara el resultado de una partida ganada ({ score, time, moves }) con los
+ * récords que había antes. Para cada dato: su valor, el récord anterior (o
+ * null si no había) y si lo superó. Un empate no es récord nuevo.
+ */
+export function compareWithRecords(result, previous) {
+  const metric = (value, best, isBetter) => ({ value, best, isRecord: best === null || isBetter(value, best) })
+  return {
+    score: metric(result.score, previous.bestScore, (a, b) => a > b),
+    time: metric(result.time, previous.bestTime, (a, b) => a < b),
+    moves: metric(result.moves, previous.fewestMoves, (a, b) => a < b),
+  }
+}

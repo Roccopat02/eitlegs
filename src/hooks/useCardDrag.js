@@ -27,11 +27,13 @@ export function hitTest(element) {
  * canDrag(target) → ¿se puede levantar esa carta?
  * onDragStart(target), onTap(target)
  * onDrop(target, toCol) → true si el movimiento se hizo
+ * onHover(col): la columna que está debajo del grupo arrastrado (o null). Se
+ *   llama solo cuando cambia, no en cada pixel.
  *
  * Devuelve { drag, overlayRef, onPointerDown }.
  * drag es { col, index } mientras hay un grupo en el aire (o volviendo a su lugar).
  */
-export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
+export function useCardDrag({ canDrag, onDragStart, onTap, onDrop, onHover }) {
   const [drag, setDrag] = useState(null)
   const overlayRef = useRef(null)
   const gesture = useRef(null)
@@ -42,7 +44,7 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
   // de window, que se registran una sola vez, siempre llamen a la versión actual.
   const callbacks = useRef(null)
   useLayoutEffect(() => {
-    callbacks.current = { canDrag, onDragStart, onTap, onDrop }
+    callbacks.current = { canDrag, onDragStart, onTap, onDrop, onHover }
   })
 
   const place = (x, y) => {
@@ -57,6 +59,14 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
   }, [drag])
 
   useEffect(() => {
+    // Columna debajo del puntero; se avisa solo cuando cambia.
+    let hovered = null
+    const hover = (col) => {
+      if (col === hovered) return
+      hovered = col
+      callbacks.current.onHover?.(col)
+    }
+
     const finish = () => {
       gesture.current = null
       setDrag(null)
@@ -64,6 +74,7 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
     }
 
     const returnToOrigin = (g) => {
+      hover(null)
       const el = overlayRef.current
       if (!el || prefersReducedMotion()) return finish()
       const anim = el.animate(
@@ -102,6 +113,7 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
         g.x = e.clientX - g.offsetX
         g.y = e.clientY - g.offsetY
         place(g.x, g.y)
+        hover(hitTest(document.elementFromPoint(e.clientX, e.clientY))?.col ?? null)
       }
     }
 
@@ -114,6 +126,7 @@ export function useCardDrag({ canDrag, onDragStart, onTap, onDrop }) {
         // devuelve lo que está debajo.
         const under = hitTest(document.elementFromPoint(e.clientX, e.clientY))
         const moved = under !== null && callbacks.current.onDrop(g.target, under.col)
+        hover(null)
         if (moved) finish()
         else returnToOrigin(g)
         return

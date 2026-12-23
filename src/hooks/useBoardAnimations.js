@@ -158,7 +158,10 @@ function flyToTray(runEl, slot, { ease, reduced, k }) {
   if (reduced) {
     return [runEl.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200 * k, fill: 'forwards' })]
   }
-  const target = document.querySelectorAll('.tray__runs > li')[slot]
+  // En el celular acostado la franja de las escaleras no se ve: la escalera
+  // vuela al dato "Escaleras" de la barra.
+  const slotEl = document.querySelectorAll('.tray__runs > li')[slot]
+  const target = slotEl?.getClientRects().length ? slotEl : document.querySelector('.stat--runs')
   if (!target) return []
   const to = target.getBoundingClientRect()
   const end = rectCenter(to)

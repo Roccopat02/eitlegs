@@ -3,9 +3,9 @@
 
 import Modal from './Modal.jsx'
 
-export default function ConfirmDialog({ title, text, confirmLabel, onConfirm, onCancel }) {
+export default function ConfirmDialog({ title, text, confirmLabel, icon = 'restart', onConfirm, onCancel }) {
   return (
-    <Modal title={title}>
+    <Modal title={title} icon={icon}>
       <p>{text}</p>
       <div className="modal__actions">
         <button type="button" className="btn" onClick={onCancel} autoFocus>

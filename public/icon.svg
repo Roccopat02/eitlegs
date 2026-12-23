@@ -1,21 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Ícono de Eitlegs: el logo (una pica con ocho patas doradas) sobre la mesa de ébano. Ver src/components/Logo.jsx. -->
   <defs>
     <radialGradient id="mesa" cx="50%" cy="0%" r="110%">
-      <stop offset="0" stop-color="#3d2b20"/>
+      <stop offset="0" stop-color="#46301f"/>
       <stop offset="1" stop-color="#140d0a"/>
     </radialGradient>
-    <pattern id="trama" width="10" height="10" patternUnits="userSpaceOnUse">
-      <path d="M0 0L10 10M10 0L0 10" stroke="#fff" stroke-opacity=".25" stroke-width="1.2"/>
-    </pattern>
+    <linearGradient id="oro" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7d88a"/>
+      <stop offset="1" stop-color="#d9a43c"/>
+    </linearGradient>
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#mesa)"/>
-  <g transform="rotate(-14 256 276)">
-    <rect x="150" y="110" width="200" height="280" rx="16" fill="#fbfaf7"/>
-    <rect x="160" y="120" width="180" height="260" rx="10" fill="#132a72"/>
-    <rect x="160" y="120" width="180" height="260" rx="10" fill="url(#trama)"/>
-  </g>
-  <g transform="rotate(9 256 276)">
-    <rect x="166" y="126" width="200" height="280" rx="16" fill="#fff"/>
-    <svg x="196" y="196" width="140" height="140" viewBox="-500 -500 1000 1000"><path d="M0-500C100-250 355-100 355 185A150 150 0 0 1 55 185A10 10 0 0 0 35 185C35 385 85 400 130 500L-130 500C-85 400-35 385-35 185A10 10 0 0 0-55 185A150 150 0 0 1-355 185C-355-100-100-250 0-500Z" fill="#141414"/></svg>
-  </g>
+  <rect x="40" y="40" width="432" height="432" rx="84" fill="none" stroke="#f0c45a" stroke-opacity=".3" stroke-width="6"/>
+  <svg x="56" y="56" width="400" height="400" viewBox="0 0 100 100">
+    <g fill="none" stroke="url(#oro)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M42 45 31 31 25 21M41 50 25 41 14 41M41 55 25 58 16 67M43 59 32 71 28 81"/>
+      <path d="M58 45 69 31 75 21M59 50 75 41 86 41M59 55 75 58 84 67M57 59 68 71 72 81"/>
+    </g>
+    <path transform="translate(50 52) scale(.05)" d="M0-500C100-250 355-100 355 185A150 150 0 0 1 55 185A10 10 0 0 0 35 185C35 385 85 400 130 500L-130 500C-85 400-35 385-35 185A10 10 0 0 0-55 185A150 150 0 0 1-355 185C-355-100-100-250 0-500Z" fill="#f6f1ea"/>
+  </svg>
 </svg>

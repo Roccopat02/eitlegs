@@ -11,7 +11,7 @@ import Suit from './Suit.jsx'
  * la columna) es lo que usan el arrastre y el toque.
  *
  * face: 'full' dibuja la carta completa (el SVG del mazo, con figuras y
- * pintas); 'simple', en celular, solo el valor y el palo, grandes.
+ * pintas); 'simple', en celular, solo el valor y un solo palo, grandes.
  * fourColor: baraja de 4 colores (diamantes azules, tréboles verdes).
  */
 export default function Card({ card, top = 0, index, face = 'full', fourColor = false, selected = false, hidden = false, onKeyTap }) {
@@ -24,6 +24,9 @@ export default function Card({ card, top = 0, index, face = 'full', fourColor = 
         style={style}
         data-card={card.id}
         data-index={index}
+        // tabIndex -1: no se llega con Tab, pero si Deshacer tapa la carta
+        // que tenía el foco, el foco no se pierde y Board lo pasa a la de arriba.
+        tabIndex={-1}
         aria-label="Carta boca abajo"
       />
     )
@@ -59,16 +62,11 @@ export default function Card({ card, top = 0, index, face = 'full', fourColor = 
         // cuando otra carta la tapa.
         <img className="card__face" src={faceUrl(card, fourColor)} alt="" draggable="false" decoding="async" />
       ) : (
-        <>
-          {/* La etiqueta es lo que asoma cuando otra carta la tapa. */}
-          <span className="card__label" aria-hidden="true">
-            <span className={`card__rank${rank.length > 1 ? ' is-wide' : ''}`}>{rank}</span>
-            <Suit suit={card.suit} className="card__suit" />
-          </span>
-          <span className="card__center" aria-hidden="true">
-            <Suit suit={card.suit} />
-          </span>
-        </>
+        // Valor y palo arriba: es lo que asoma cuando otra carta la tapa.
+        <span className="card__label" aria-hidden="true">
+          <span className={`card__rank${rank.length > 1 ? ' is-wide' : ''}`}>{rank}</span>
+          <Suit suit={card.suit} className="card__suit" />
+        </span>
       )}
       {/* Dorso que tapa la carta mientras sale del mazo (ver useBoardAnimations.js). */}
       <span className="card__cover" aria-hidden="true" />
