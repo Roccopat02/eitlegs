@@ -12,8 +12,9 @@ import Suit from './Suit.jsx'
  *
  * face: 'full' dibuja la carta completa (el SVG del mazo, con figuras y
  * pintas); 'simple', en celular, solo el valor y el palo, grandes.
+ * fourColor: baraja de 4 colores (diamantes azules, tréboles verdes).
  */
-export default function Card({ card, top = 0, index, face = 'full', selected = false, hidden = false, onKeyTap }) {
+export default function Card({ card, top = 0, index, face = 'full', fourColor = false, selected = false, hidden = false, onKeyTap }) {
   const style = { top: `${top}px` }
 
   if (!card.faceUp) {
@@ -56,7 +57,7 @@ export default function Card({ card, top = 0, index, face = 'full', selected = f
       {face === 'full' ? (
         // El SVG ya trae el valor y el palo en la esquina, que es lo que asoma
         // cuando otra carta la tapa.
-        <img className="card__face" src={faceUrl(card)} alt="" draggable="false" decoding="async" />
+        <img className="card__face" src={faceUrl(card, fourColor)} alt="" draggable="false" decoding="async" />
       ) : (
         <>
           {/* La etiqueta es lo que asoma cuando otra carta la tapa. */}
@@ -69,6 +70,8 @@ export default function Card({ card, top = 0, index, face = 'full', selected = f
           </span>
         </>
       )}
+      {/* Dorso que tapa la carta mientras sale del mazo (ver useBoardAnimations.js). */}
+      <span className="card__cover" aria-hidden="true" />
     </div>
   )
 }

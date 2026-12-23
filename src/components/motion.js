@@ -5,6 +5,16 @@ export function prefersReducedMotion() {
 }
 
 /**
+ * Cómo animar según la velocidad elegida en las opciones (1, 0.5 o 0) y el
+ * sistema: 'none' (nada), 'reduced' (solo fundidos cortos, para quien pidió
+ * menos movimiento) o 'full'.
+ */
+export function motionMode(speed = 1) {
+  if (speed === 0) return 'none'
+  return prefersReducedMotion() ? 'reduced' : 'full'
+}
+
+/**
  * Termina en el acto las animaciones de un elemento y de todo lo que tiene
  * adentro. Las animaciones son solo dibujo encima del estado real, así que
  * terminarlas deja cada carta exactamente donde la partida dice.
@@ -19,9 +29,12 @@ export function finishAnimations(element) {
   }
 }
 
-/** Temblor corto sobre unos elementos para marcar un movimiento inválido. */
-export function shake(elements) {
-  const reduced = prefersReducedMotion()
+/**
+ * Temblor corto sobre unos elementos para marcar un movimiento inválido. Sin
+ * animaciones queda un parpadeo: es un aviso, no un adorno.
+ */
+export function shake(elements, speed = 1) {
+  const reduced = motionMode(speed) !== 'full'
   const frames = reduced
     ? [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }]
     : [

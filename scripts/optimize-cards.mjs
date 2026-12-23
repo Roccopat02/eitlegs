@@ -12,7 +12,10 @@
 // - Achica el archivo: redondea las coordenadas a un decimal, compacta los
 //   trazados y saca atributos que el navegador no necesita.
 // Además genera los cuatro palos sueltos (src/cards/suits/), con el mismo
-// dibujo que las cartas, para las cartas de celular y la franja inferior.
+// dibujo que las cartas, para las cartas de celular y la franja inferior, y
+// las caras de la baraja de 4 colores (src/cards/faces4/): diamantes azules y
+// tréboles verdes. Ahí solo cambian el valor y los palos dibujados; las
+// figuras quedan como están.
 //
 // Sin dependencias: solo Node.
 
@@ -24,12 +27,16 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCE = join(root, 'assets-src', 'revk-cards')
 const FACES = join(root, 'src', 'cards', 'faces')
 const SUITS = join(root, 'src', 'cards', 'suits')
+const FACES4 = join(root, 'src', 'cards', 'faces4')
 
 const BLACK = '#000'
 const RED = '#c8102e' // un rojo de naipe, más profundo que el "red" puro del original
 const YELLOW = '#fc4'
 
 const SUIT_FILES = { S: 'spades', H: 'hearts', D: 'diamonds', C: 'clubs' }
+
+// Baraja de 4 colores. Los mismos tonos usa el CSS (--four-diamonds, --four-clubs).
+export const FOUR_COLORS = { D: '#1559c4', C: '#127a3a' }
 
 // Tamaño del palo central de los ases (en el original, 70 de 240 de ancho).
 const ACE_PIP = { S: 150, H: 90, D: 90, C: 90 }
@@ -190,6 +197,17 @@ export function optimizeCard(svg) {
   return out
 }
 
+/**
+ * Versión de 4 colores de una carta ya optimizada. Pinta solo los símbolos del
+ * valor (V..) y del palo (S..) de ese palo; las figuras no se tocan.
+ */
+export function recolorCard(svg, letter) {
+  const color = FOUR_COLORS[letter]
+  return svg.replace(new RegExp(`<symbol id="[SV]${letter}[A2-9TJQK]"[^>]*>.*?</symbol>`, 'g'), (symbol) =>
+    symbol.replace(/(fill|stroke)="(#000|#c8102e)"/g, `$1="${color}"`),
+  )
+}
+
 /** El dibujo de un palo, sacado del as (símbolo "S?A"), como SVG suelto. */
 export function extractSuit(aceSvg, letter) {
   const match = aceSvg.match(new RegExp(`<symbol id="S${letter}A"[^>]*><path d="([^"]+)"`))
@@ -201,12 +219,15 @@ export function extractSuit(aceSvg, letter) {
 function main() {
   mkdirSync(FACES, { recursive: true })
   mkdirSync(SUITS, { recursive: true })
+  mkdirSync(FACES4, { recursive: true })
   let before = 0
   let after = 0
   for (const file of readdirSync(SOURCE).filter((f) => f.endsWith('.svg')).sort()) {
     const svg = readFileSync(join(SOURCE, file), 'utf8')
     const optimized = optimizeCard(svg)
     writeFileSync(join(FACES, file), optimized)
+    const letter = file.at(-5)
+    if (FOUR_COLORS[letter]) writeFileSync(join(FACES4, file), recolorCard(optimized, letter))
     before += svg.length
     after += optimized.length
   }

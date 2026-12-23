@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { LOWPASS, SOUNDS } from './sounds.js'
 import { loadMuted, saveMuted } from './storage.js'
 
-const VOLUME = 0.5
+const MAX_GAIN = 0.7 // volumen 100 en las opciones
 const MIN_GAP_MS = 40 // el mismo sonido no se repite más seguido que esto
 const ATTACK_S = 0.004
 const SILENT = 0.0001 // las rampas exponenciales no pueden llegar a 0
@@ -19,7 +19,7 @@ const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click']
 
 // ---------- Motor (uno solo para toda la página) ----------
 
-const engine = { ctx: null, filter: null, noise: null, resumingUntil: 0 }
+const engine = { ctx: null, master: null, filter: null, noise: null, resumingUntil: 0, gain: MAX_GAIN * 0.7 }
 
 function createEngine() {
   const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext
@@ -27,13 +27,13 @@ function createEngine() {
   try {
     const ctx = new AudioContextClass()
     const master = ctx.createGain()
-    master.gain.value = VOLUME
+    master.gain.value = engine.gain
     const filter = ctx.createBiquadFilter()
     filter.type = 'lowpass'
     filter.frequency.value = LOWPASS
     filter.connect(master)
     master.connect(ctx.destination)
-    Object.assign(engine, { ctx, filter })
+    Object.assign(engine, { ctx, master, filter })
     return true
   } catch {
     return false
@@ -131,14 +131,25 @@ function playSound(name, delayMs) {
 
 // ---------- Hook ----------
 
+/** Cambia el volumen general (0 a 100) sin cortar lo que está sonando. */
+function setVolume(volume) {
+  engine.gain = MAX_GAIN * (volume / 100)
+  const { ctx, master } = engine
+  if (ctx && master) master.gain.setTargetAtTime(engine.gain, ctx.currentTime, 0.03)
+}
+
 /**
- * Devuelve { muted, toggleMuted, play }.
+ * volume: de 0 a 100 (opciones). Devuelve { muted, toggleMuted, play }.
  * play(name, delayMs?) toca uno de los sonidos de src/hooks/sounds.js. Es
  * siempre la misma función, así se puede pasar a componentes con memo sin que
  * se redibujen.
  */
-export function useSound() {
+export function useSound(volume = 70) {
   const [muted, setMuted] = useState(() => loadMuted())
+
+  useEffect(() => {
+    setVolume(volume)
+  }, [volume])
   const current = useRef({ muted, last: {} })
   useLayoutEffect(() => {
     current.current.muted = muted

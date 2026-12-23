@@ -1,39 +1,125 @@
 // Componente raíz: junta el estado de la partida con las piezas de la pantalla.
+//
+// Ventanas: se apilan (stack). La de arriba es la única que se dibuja, y al
+// cerrarla vuelve la de abajo: por ejemplo, Pausa → Opciones → Listo vuelve a
+// Pausa. La pantalla de inicio es la primera de la pila al abrir el juego.
+// Con cualquier ventana abierta el reloj se para.
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import AppearanceDialog from './components/AppearanceDialog.jsx'
 import Board from './components/Board.jsx'
 import Celebration from './components/Celebration.jsx'
+import ConfirmDialog from './components/ConfirmDialog.jsx'
+import HelpDialog from './components/HelpDialog.jsx'
+import HomeScreen from './components/HomeScreen.jsx'
 import Hud from './components/Hud.jsx'
 import NewGameDialog from './components/NewGameDialog.jsx'
 import Notice from './components/Notice.jsx'
+import OptionsDialog from './components/OptionsDialog.jsx'
+import PauseMenu from './components/PauseMenu.jsx'
 import StatsDialog from './components/StatsDialog.jsx'
+import StuckDialog from './components/StuckDialog.jsx'
 import Tray from './components/Tray.jsx'
 import WinDialog from './components/WinDialog.jsx'
-import { canDeal, canUndo, dealsLeft, getScore, hasStarted, isWon } from './game/game.js'
+import { ALWAYS_ACTIVE, escapeAction, isTypingTarget, shortcutFor } from './components/shortcuts.js'
+import { canDeal, canUndo, dealsLeft, getScore, isInProgress, isStuck, isWon } from './game/game.js'
+import { ANIMATION_FACTOR } from './hooks/options.js'
 import { useAppearance } from './hooks/useAppearance.js'
 import { useGame } from './hooks/useGame.js'
 import { useGameChanges } from './hooks/useGameChanges.js'
+import { useOptions } from './hooks/useOptions.js'
 import { useSound } from './hooks/useSound.js'
 import './styles/fonts.css'
 import './styles/moderno.css'
 
+const CONFIRM_TEXTS = {
+  new: {
+    title: '¿Abandonar la partida?',
+    text: 'La partida en curso va a contar como perdida en las estadísticas.',
+    confirmLabel: 'Abandonar',
+  },
+  restart: {
+    title: '¿Reiniciar el reparto?',
+    text: 'Volvés a empezar con las mismas cartas, desde cero. La partida en curso va a contar como perdida.',
+    confirmLabel: 'Reiniciar',
+  },
+}
+
+function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen?.()
+    else document.documentElement.requestFullscreen?.()?.catch?.(() => {})
+  } catch {
+    // Sin pantalla completa (iPhone, por ejemplo): no pasa nada.
+  }
+}
+
 export default function App() {
-  const { game, elapsedMs, stats, newGame, move, deal, undo, clearStats } = useGame()
-  const [appearance, changeAppearance] = useAppearance()
-  const { muted, toggleMuted, play } = useSound()
-  const change = useGameChanges(game)
   // useState guarda un valor propio del componente; al cambiarlo con su
   // función (setX), React vuelve a dibujar el componente con el valor nuevo.
-  const [dialog, setDialog] = useState(null) // null, 'new-game', 'appearance' o 'stats'
+  const [stack, setStack] = useState([{ type: 'home' }])
+  const top = stack.at(-1) ?? null
+  const { game, elapsedMs, stats, newGame, restart, move, deal, undo, clearStats } = useGame({
+    paused: stack.length > 0,
+  })
+  const [options, changeOptions] = useOptions()
+  const [appearance, changeAppearance] = useAppearance()
+  const { muted, toggleMuted, play } = useSound(options.volume)
+  const change = useGameChanges(game)
   const [notice, setNotice] = useState(null)
   const clearNotice = useCallback(() => setNotice(null), [])
-  const closeDialog = useCallback(() => setDialog(null), [])
   // La celebración se muestra una vez por victoria, hasta que termina sola.
   const [celebrated, setCelebrated] = useState(null)
   const endCelebration = useCallback(() => setCelebrated(change), [change])
   // Ancho de las columnas, para alinear con ellas la barra de arriba y la franja de abajo.
   const [tableW, setTableW] = useState(null)
+  // useRef da una "caja" que sobrevive entre dibujos. Pasada como ref al
+  // tablero, App puede preguntarle si hay cartas elegidas (ver Board.jsx).
+  const boardRef = useRef(null)
+
+  const won = game !== null && isWon(game)
+  // useMemo recalcula solo cuando cambia la partida, no con cada tic del reloj.
+  const stuck = useMemo(() => game !== null && isStuck(game), [game])
+  // El aviso de "no quedan jugadas" se puede cerrar para mirar la mesa; vuelve
+  // a salir si la partida cambia y sigue trabada.
+  const [stuckDismissed, setStuckDismissed] = useState(null)
+  const stuckOpen = stuck && stack.length === 0 && stuckDismissed !== game
+  const winOpen = won && stack.length === 0
+
+  // ---------- Ventanas ----------
+
+  const open = (entry) => setStack((current) => [...current, entry])
+  const close = useCallback(() => setStack((current) => current.slice(0, -1)), [])
+  const closeAll = () => setStack([])
+  const goHome = () => setStack([{ type: 'home' }])
+
+  const startNewGame = (difficulty) => {
+    newGame(difficulty)
+    closeAll()
+  }
+
+  const chooseDifficulty = (difficulty) => {
+    if (isInProgress(game)) open({ type: 'confirm', action: 'new', difficulty })
+    else startNewGame(difficulty)
+  }
+
+  const requestRestart = () => {
+    if (isInProgress(game)) open({ type: 'confirm', action: 'restart' })
+    else {
+      restart()
+      closeAll()
+    }
+  }
+
+  const confirm = () => {
+    if (top.action === 'new') startNewGame(top.difficulty)
+    else {
+      restart()
+      closeAll()
+    }
+  }
+
+  // ---------- Partida ----------
 
   // Cada cambio de la partida suena según lo que pasó (ver transitions.js).
   // Levantar y el movimiento inválido los toca el tablero, que es donde se ven.
@@ -50,34 +136,107 @@ export default function App() {
     if (check.ok) deal()
     else if (check.reason === 'empty-column') {
       play('invalid')
-      setNotice({ text: 'No se puede repartir con columnas vacías.', id: Date.now() })
+      setNotice({ text: 'Con columnas vacías no se puede repartir.', id: Date.now() })
     }
   }
 
-  const handleChoose = (difficulty) => {
-    newGame(difficulty)
-    setDialog(null)
-  }
+  // ---------- Teclado ----------
 
-  // Ctrl+Z (o Cmd+Z) deshace.
-  useEffect(() => {
-    const onKey = (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault()
-        undo()
+  // El manejador cambia con cada dibujo (usa el estado de ahora), pero el
+  // efecto se suscribe una sola vez: llama siempre a la última versión, que
+  // se guarda en una ref después de cada dibujo.
+  const onKey = useRef(null)
+  const handleKey = (e) => {
+    if (isTypingTarget(e.target)) return
+    const action = shortcutFor(e)
+    if (!action) return
+    const windowOpen = stack.length > 0 || stuckOpen || winOpen
+    if (windowOpen && !ALWAYS_ACTIVE.has(action)) return
+    e.preventDefault()
+
+    switch (action) {
+      case 'escape': {
+        const board = boardRef.current
+        const what = escapeAction({
+          top: top?.type ?? null,
+          stuckOpen,
+          winOpen,
+          hasSelection: board?.hasSelection() ?? false,
+          hasGame: game !== null,
+        })
+        if (what === 'close') close()
+        else if (what === 'dismiss-stuck') setStuckDismissed(game)
+        else if (what === 'cancel-selection') board.cancelSelection()
+        else if (what === 'pause') open({ type: 'pause' })
+        return
       }
+      case 'undo':
+        return undo()
+      case 'deal':
+        return game && handleDeal()
+      case 'new':
+        return open({ type: 'new-game' })
+      case 'mute':
+        return toggleMuted()
+      case 'fullscreen':
+        return toggleFullscreen()
+      default:
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [undo])
+  }
+  useLayoutEffect(() => {
+    onKey.current = handleKey
+  })
+  useEffect(() => {
+    const listener = (e) => onKey.current(e)
+    window.addEventListener('keydown', listener)
+    return () => window.removeEventListener('keydown', listener)
+  }, [])
 
-  const won = game !== null && isWon(game)
+  // ---------- Dibujo ----------
+
+  const resume = game && !won ? { difficulty: game.difficulty, elapsedMs, score: getScore(game) } : null
+
+  const windows = {
+    home: () => (
+      <HomeScreen
+        resume={resume}
+        fourColor={options.fourColor}
+        onContinue={closeAll}
+        onNewGame={() => open({ type: 'new-game' })}
+        onStats={() => open({ type: 'stats' })}
+        onAppearance={() => open({ type: 'appearance' })}
+        onOptions={() => open({ type: 'options' })}
+        onHelp={() => open({ type: 'help' })}
+      />
+    ),
+    pause: () => (
+      <PauseMenu
+        onResume={close}
+        onRestart={requestRestart}
+        onNewGame={() => open({ type: 'new-game' })}
+        onOptions={() => open({ type: 'options' })}
+        onHelp={() => open({ type: 'help' })}
+        onHome={goHome}
+      />
+    ),
+    'new-game': () => <NewGameDialog onChoose={chooseDifficulty} onCancel={close} />,
+    confirm: () => <ConfirmDialog {...CONFIRM_TEXTS[top.action]} onConfirm={confirm} onCancel={close} />,
+    stats: () => <StatsDialog stats={stats} initialDifficulty={game?.difficulty} onClear={clearStats} onClose={close} />,
+    appearance: () => <AppearanceDialog appearance={appearance} onChange={changeAppearance} onClose={close} />,
+    options: () => (
+      <OptionsDialog options={options} onChange={changeOptions} muted={muted} onToggleMuted={toggleMuted} onClose={close} />
+    ),
+    help: () => <HelpDialog fourColor={options.fourColor} onClose={close} />,
+  }
 
   return (
     <div
       className="app"
       data-wood={appearance.wood}
       data-back={appearance.back}
+      data-stock={options.stockSide}
+      data-motion={options.animations}
+      data-four-color={options.fourColor ? '' : undefined}
       style={tableW ? { '--table-w': `${tableW}px` } : undefined}
     >
       {game && (
@@ -88,13 +247,23 @@ export default function App() {
             elapsedMs={elapsedMs}
             dealsLeft={dealsLeft(game)}
             runs={game.completed.length}
+            showScore={options.showScore}
+            showTime={options.showTime}
             canUndo={canUndo(game)}
             onUndo={undo}
-            onNewGame={() => setDialog('new-game')}
-            onAppearance={() => setDialog('appearance')}
-            onStats={() => setDialog('stats')}
+            onNewGame={() => open({ type: 'new-game' })}
+            onPause={() => open({ type: 'pause' })}
           />
-          <Board game={game} change={change} onMove={move} onSound={play} onTableWidth={setTableW} />
+          <Board
+            ref={boardRef}
+            game={game}
+            change={change}
+            onMove={move}
+            onSound={play}
+            onTableWidth={setTableW}
+            speed={ANIMATION_FACTOR[options.animations]}
+            fourColor={options.fourColor}
+          />
           <Tray
             completed={game.completed}
             dealsLeft={dealsLeft(game)}
@@ -105,39 +274,32 @@ export default function App() {
         </>
       )}
 
-      {change.won && celebrated !== change && <Celebration onDone={endCelebration} />}
+      {change.won && celebrated !== change && options.animations !== 'sin' && <Celebration onDone={endCelebration} />}
 
       <Notice notice={notice} onDone={clearNotice} />
 
-      {dialog === 'appearance' && (
-        <AppearanceDialog appearance={appearance} onChange={changeAppearance} onClose={closeDialog} />
-      )}
+      {/* La pantalla de inicio queda debajo de las ventanas que se abren desde ella. */}
+      {stack[0]?.type === 'home' && windows.home()}
+      {top && top.type !== 'home' && windows[top.type]()}
 
-      {dialog === 'stats' && (
-        <StatsDialog
-          stats={stats}
-          initialDifficulty={game?.difficulty}
-          onClear={clearStats}
-          onClose={closeDialog}
+      {stuckOpen && (
+        <StuckDialog
+          canUndo={canUndo(game)}
+          onUndo={undo}
+          onRestart={requestRestart}
+          onNewGame={() => open({ type: 'new-game' })}
         />
       )}
 
-      {(game === null || dialog === 'new-game') && (
-        <NewGameDialog
-          onChoose={handleChoose}
-          onCancel={game ? closeDialog : undefined}
-          abandoning={game !== null && hasStarted(game) && !won}
-        />
-      )}
-
-      {won && dialog === null && (
+      {winOpen && (
         <WinDialog
           score={getScore(game)}
           moves={game.moves}
           elapsedMs={elapsedMs}
           // Recién ganada, la ventana espera un momento para dejar ver la celebración.
-          delayed={change.won && celebrated !== change}
-          onNewGame={() => setDialog('new-game')}
+          delayed={change.won && celebrated !== change && options.animations !== 'sin'}
+          onNewGame={() => open({ type: 'new-game' })}
+          onHome={goHome}
         />
       )}
     </div>

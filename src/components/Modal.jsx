@@ -1,15 +1,7 @@
-// Ventana modal genérica. Escape la cierra si se pasó onClose.
+// Ventana modal genérica. Esc no se maneja acá: lo maneja App, que sabe cuál
+// es la ventana de arriba de todo y qué hacer al cerrarla.
 
-import { useEffect } from 'react'
-
-export default function Modal({ title, children, onClose, className = '' }) {
-  useEffect(() => {
-    if (!onClose) return
-    const onKey = (e) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
-
+export default function Modal({ title, children, className = '' }) {
   return (
     <div className={`modal-backdrop ${className}`}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">

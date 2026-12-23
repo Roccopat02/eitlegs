@@ -8,11 +8,13 @@
 import { deserializeSession, serializeSession } from '../game/save.js'
 import { emptyStats, readStats } from '../game/stats.js'
 import { readAppearance } from '../styles/appearance.js'
+import { readOptions } from './options.js'
 
 export const GAME_KEY = 'eitlegs:game'
 export const STATS_KEY = 'eitlegs:stats'
 export const MUTED_KEY = 'eitlegs:muted'
 export const APPEARANCE_KEY = 'eitlegs:appearance'
+export const OPTIONS_KEY = 'eitlegs:options'
 
 // Antes de llamarse Eitlegs, el juego se llamaba "Spider retro" y guardaba
 // con estas claves. El estilo elegido ya no existe: esa se borra.
@@ -156,4 +158,14 @@ export function loadMuted(storage = browserStorage()) {
 
 export function saveMuted(muted, storage = browserStorage()) {
   return writeText(storage, MUTED_KEY, muted ? '1' : '0')
+}
+
+// ---------- Opciones ----------
+
+export function loadOptions(storage = browserStorage()) {
+  return readOptions(readJSON(storage, OPTIONS_KEY))
+}
+
+export function saveOptions(options, storage = browserStorage()) {
+  return writeText(storage, OPTIONS_KEY, JSON.stringify(options))
 }

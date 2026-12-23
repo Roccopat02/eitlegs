@@ -211,6 +211,7 @@ export function serializeSession({ game, elapsedMs }, historyLimit = Infinity) {
     seed: game.seed,
     moves: game.moves,
     undos: game.undos,
+    attempt: game.attempt ?? 0,
     elapsedMs: Math.round(elapsedMs),
     columns: game.columns.map(encodeCards),
     stock: encodeCards(game.stock),
@@ -238,6 +239,9 @@ function readSession(data) {
   if (!Number.isFinite(seed)) throw new Error('Semilla')
   if (!isCount(moves) || !isCount(undos)) throw new Error('Contadores')
   if (!Number.isFinite(elapsedMs) || elapsedMs < 0) throw new Error('Tiempo')
+  // Los guardados de antes no tienen intento: es el primero.
+  const attempt = data.attempt ?? 0
+  if (!isCount(attempt)) throw new Error('Intento')
   if (!Array.isArray(data.columns) || data.columns.length !== COLUMN_COUNT) throw new Error('Columnas')
   if (!Array.isArray(data.history)) throw new Error('Historial')
 
@@ -259,6 +263,6 @@ function readSession(data) {
     newer = older
   }
 
-  const game = { difficulty, seed, ...board, moves, undos, history }
+  const game = { difficulty, seed, ...board, moves, undos, history, attempt }
   return { game, elapsedMs }
 }

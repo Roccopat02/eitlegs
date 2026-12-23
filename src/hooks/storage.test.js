@@ -3,18 +3,22 @@ import { newGame } from '../game/game.js'
 import { emptyStats, syncStats } from '../game/stats.js'
 import { playRandom } from '../game/testPlay.js'
 import { DEFAULT_APPEARANCE } from '../styles/appearance.js'
+import { DEFAULT_OPTIONS } from './options.js'
 import {
   APPEARANCE_KEY,
   GAME_KEY,
   MUTED_KEY,
+  OPTIONS_KEY,
   STATS_KEY,
   loadAppearance,
   loadMuted,
+  loadOptions,
   loadSession,
   loadStats,
   migrateLegacyKeys,
   saveAppearance,
   saveMuted,
+  saveOptions,
   saveSession,
   saveStats,
 } from './storage.js'
@@ -268,5 +272,26 @@ describe('apariencia y silencio', () => {
     saveMuted(true, storage)
     expect(loadMuted(storage)).toBe(true)
     expect(saveMuted(true, blockedStorage)).toBe(false)
+  })
+})
+
+describe('opciones guardadas', () => {
+  it('se guardan y se leen iguales', () => {
+    const storage = fakeStorage()
+    const options = { ...DEFAULT_OPTIONS, volume: 40, animations: 'rapida', stockSide: 'left' }
+    expect(saveOptions(options, storage)).toBe(true)
+    expect(loadOptions(storage)).toEqual(options)
+  })
+
+  it('sin nada guardado, o con datos dañados, vuelven las de siempre', () => {
+    const storage = fakeStorage()
+    expect(loadOptions(storage)).toEqual(DEFAULT_OPTIONS)
+    storage.setItem(OPTIONS_KEY, '{roto')
+    expect(loadOptions(storage)).toEqual(DEFAULT_OPTIONS)
+  })
+
+  it('sin localStorage el juego sigue con las de siempre', () => {
+    expect(loadOptions(null)).toEqual(DEFAULT_OPTIONS)
+    expect(saveOptions(DEFAULT_OPTIONS, null)).toBe(false)
   })
 })

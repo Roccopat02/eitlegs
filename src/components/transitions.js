@@ -22,8 +22,8 @@ const NONE = Object.freeze({ type: 'none', dealt: [], flipped: [], leaving: [], 
 export function describeTransition(prev, next) {
   if (!next || prev === next) return NONE
 
-  // Partida nueva (o la primera): se reparten todas las cartas de la mesa.
-  if (!prev || prev.seed !== next.seed || prev.difficulty !== next.difficulty) {
+  // Partida nueva, reiniciada o la primera: se reparten todas las cartas de la mesa.
+  if (!prev || prev.seed !== next.seed || prev.difficulty !== next.difficulty || (prev.attempt ?? 0) !== (next.attempt ?? 0)) {
     if (next.history.length > 0 || next.moves > 0 || next.undos > 0) return NONE
     return { ...NONE, type: 'new', dealt: initialDealOrder(next.columns) }
   }

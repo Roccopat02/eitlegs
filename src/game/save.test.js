@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deal, moveCards, newGame, undo } from './game.js'
+import { deal, moveCards, newGame, restartGame, undo } from './game.js'
 import { SAVE_VERSION, deserializeSession, serializeSession } from './save.js'
 import { playRandom } from './testPlay.js'
 
@@ -35,6 +35,18 @@ describe('guardar y volver a abrir', () => {
     expect(loaded.game).toEqual(game)
     // Deshacer en la partida leída da exactamente las mismas mesas, hasta el inicio.
     expect(undoAll(loaded.game)).toEqual(undoAll(game))
+  })
+
+  it('un reinicio guarda su número de intento', () => {
+    const game = deal(restartGame(deal(newGame('hard', 8))))
+    expect(game.attempt).toBe(1)
+    expect(roundTrip(game, 50).game).toEqual(game)
+  })
+
+  it('una partida guardada antes de existir los intentos se lee como intento 0', () => {
+    const data = JSON.parse(JSON.stringify(serializeSession({ game: newGame('easy', 3), elapsedMs: 0 })))
+    delete data.attempt
+    expect(deserializeSession(data).game.attempt).toBe(0)
   })
 
   it('el historial incluye los repartos', () => {

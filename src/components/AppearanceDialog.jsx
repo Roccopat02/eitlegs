@@ -30,7 +30,7 @@ function Swatches({ label, options, current, kind, onChoose }) {
 
 export default function AppearanceDialog({ appearance, onChange, onClose }) {
   return (
-    <Modal title="Personalizar" onClose={onClose} className="modal-backdrop--light">
+    <Modal title="Personalizar" className="modal-backdrop--light">
       <p>Los cambios se ven al instante. La partida sigue igual.</p>
       <Swatches label="Mesa" options={WOODS} current={appearance.wood} kind="wood" onChoose={(wood) => onChange({ wood })} />
       <Swatches label="Dorso" options={BACKS} current={appearance.back} kind="back" onChoose={(back) => onChange({ back })} />

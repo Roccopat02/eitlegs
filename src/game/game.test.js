@@ -6,10 +6,15 @@ import {
   deal,
   dealsLeft,
   getScore,
+  cardsOnTable,
+  hasAnyMove,
   hasStarted,
+  isInProgress,
+  isStuck,
   isWon,
   moveCards,
   newGame,
+  restartGame,
   undo,
 } from './game.js'
 import { c, makeState, run, stockOf } from './testUtils.js'
@@ -140,12 +145,31 @@ describe('repartir', () => {
     expect(deal(state)).toBe(state)
   })
 
-  it('se bloquea si hay alguna columna vacía', () => {
-    const columns = fullColumns()
+  it('se bloquea si hay alguna columna vacía y quedan 10 cartas o más en la mesa', () => {
+    const columns = Array.from({ length: 10 }, () => [c(13, 'spades'), c(12, 'hearts')])
     columns[6] = []
     const state = makeState({ columns, stock: stockOf(50) })
     expect(canDeal(state)).toEqual({ ok: false, reason: 'empty-column' })
     expect(deal(state)).toBe(state)
+  })
+
+  it('con menos de 10 cartas en la mesa deja repartir aunque haya columnas vacías', () => {
+    const columns = [[c(5)], [c(9, 'hearts')], [], [c(1)], [], [c(2, 'clubs')], [], [], [c(13)], []]
+    const state = makeState({ columns, stock: stockOf(10) })
+    expect(cardsOnTable(state)).toBe(5)
+    expect(canDeal(state)).toEqual({ ok: true })
+    const next = deal(state)
+    expect(next.columns.every((column) => column.length >= 1)).toBe(true)
+    expect(cardsOnTable(next)).toBe(15)
+  })
+
+  it('con exactamente 10 cartas y una columna vacía no deja repartir', () => {
+    const columns = fullColumns()
+    columns[0] = []
+    columns[1] = [c(13), c(4, 'hearts')]
+    const state = makeState({ columns, stock: stockOf(10) })
+    expect(cardsOnTable(state)).toBe(10)
+    expect(canDeal(state)).toEqual({ ok: false, reason: 'empty-column' })
   })
 
   it('en una partida nueva se puede repartir', () => {
@@ -270,5 +294,83 @@ describe('puntaje', () => {
 
   it('suma 100 por cada escalera retirada', () => {
     expect(getScore(makeState({ moves: 50, completed: ['spades', 'hearts'] }))).toBe(650)
+  })
+})
+
+describe('sin salida', () => {
+  // Diez columnas con una carta arriba que no encaja en ninguna otra.
+  const blocked = () => [
+    [c(4, 'hearts', false), c(1)],
+    [c(3)], [c(5)], [c(7)], [c(9)], [c(11)], [c(13)], [c(3, 'hearts')], [c(5, 'hearts')], [c(7, 'hearts')],
+  ]
+
+  it('sin movimientos y sin mazo, la partida queda trabada', () => {
+    const state = makeState({ columns: blocked() })
+    expect(hasAnyMove(state)).toBe(false)
+    expect(isStuck(state)).toBe(true)
+  })
+
+  it('si todavía se puede repartir, no está trabada', () => {
+    const state = makeState({ columns: blocked(), stock: stockOf(10) })
+    expect(hasAnyMove(state)).toBe(false)
+    expect(isStuck(state)).toBe(false)
+  })
+
+  it('una carta que encaja cuenta como movimiento, aunque sea de otro palo', () => {
+    const columns = blocked()
+    columns[1] = [c(2, 'hearts')]
+    const state = makeState({ columns })
+    expect(hasAnyMove(state)).toBe(true)
+    expect(isStuck(state)).toBe(false)
+  })
+
+  it('con una columna vacía, mover la única carta de otra columna no cuenta; destapar una sí', () => {
+    const lone = [[c(3)], [], [c(5)], [c(7)], [c(9)], [c(11)], [c(13)], [c(3, 'hearts')], [c(5, 'hearts')], [c(7, 'hearts')]]
+    expect(hasAnyMove(makeState({ columns: lone }))).toBe(false)
+    lone[0] = [c(10, 'clubs', false), c(3)]
+    expect(hasAnyMove(makeState({ columns: lone }))).toBe(true)
+  })
+
+  it('una partida ganada no cuenta como trabada', () => {
+    const state = makeState({ completed: Array(8).fill('spades') })
+    expect(isStuck(state)).toBe(false)
+  })
+
+  it('una partida nueva nunca arranca trabada', () => {
+    for (const seed of [1, 2, 3, 4, 5]) expect(isStuck(newGame('hard', seed))).toBe(false)
+  })
+})
+
+describe('reiniciar el mismo reparto', () => {
+  it('vuelve a la mesa del principio, con la misma semilla', () => {
+    const started = deal(newGame('medium', 77))
+    expect(hasStarted(started)).toBe(true)
+
+    const again = restartGame(started)
+    const original = newGame('medium', 77)
+    expect(again.columns).toEqual(original.columns)
+    expect(again.stock).toEqual(original.stock)
+    expect(again.moves).toBe(0)
+    expect(again.history).toEqual([])
+    expect(hasStarted(again)).toBe(false)
+  })
+
+  it('cada reinicio de una partida empezada es un intento nuevo', () => {
+    const second = restartGame(deal(newGame('easy', 5)))
+    expect(second.attempt).toBe(1)
+    expect(restartGame(deal(second)).attempt).toBe(2)
+  })
+
+  it('reiniciar sin haber jugado no suma intentos', () => {
+    expect(restartGame(newGame('easy', 5)).attempt).toBe(0)
+  })
+})
+
+describe('partida en curso', () => {
+  it('solo una partida empezada y sin ganar está en curso (abandonarla pide confirmación)', () => {
+    expect(isInProgress(null)).toBe(false)
+    expect(isInProgress(newGame('easy', 3))).toBe(false)
+    expect(isInProgress(deal(newGame('easy', 3)))).toBe(true)
+    expect(isInProgress(makeState({ moves: 80, completed: Array(8).fill('spades') }))).toBe(false)
   })
 })

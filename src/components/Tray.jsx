@@ -1,5 +1,7 @@
-// Franja inferior: escaleras retiradas a la izquierda, el botón de sonido y el
-// mazo a la derecha.
+// Franja inferior: escaleras retiradas, el botón de sonido en el medio y el
+// mazo. El mazo va a la derecha o a la izquierda según las opciones (eso lo
+// resuelve el CSS con data-stock). El botón de sonido queda siempre en el
+// mismo lugar, aunque el mazo se achique.
 
 import { TOTAL_RUNS, isRed } from '../game/cards.js'
 import Suit from './Suit.jsx'
@@ -37,7 +39,10 @@ export default function Tray({ completed, dealsLeft, onDeal, muted, onToggleMute
     <footer className="tray">
       <ol className="tray__runs" aria-label={`Escaleras completas: ${completed.length} de ${TOTAL_RUNS}`}>
         {slots.map((suit, i) => (
-          <li key={i} className={`mini${suit ? ` mini--run ${isRed(suit) ? 'is-red' : 'is-black'}` : ' mini--empty'}`}>
+          <li
+            key={i}
+            className={`mini${suit ? ` mini--run suit-${suit} ${isRed(suit) ? 'is-red' : 'is-black'}` : ' mini--empty'}`}
+          >
             {suit && (
               <>
                 <span className="mini__rank" aria-hidden="true">K</span>
@@ -50,7 +55,7 @@ export default function Tray({ completed, dealsLeft, onDeal, muted, onToggleMute
 
       <button
         type="button"
-        className="btn btn--icon"
+        className="btn btn--icon tray__sound"
         onClick={onToggleMuted}
         aria-pressed={muted}
         aria-label="Silenciar"

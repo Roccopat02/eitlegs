@@ -1,12 +1,11 @@
 import { DIFFICULTY_OPTIONS as OPTIONS } from './difficulties.js'
 import Modal from './Modal.jsx'
 
-/** onCancel es opcional: la primera vez no hay partida a la que volver. */
-export default function NewGameDialog({ onChoose, onCancel, abandoning }) {
+/** Elegir la dificultad. Si hay que abandonar una partida, App pide confirmación después. */
+export default function NewGameDialog({ onChoose, onCancel }) {
   return (
-    <Modal title="Nueva partida" onClose={onCancel}>
+    <Modal title="Nueva partida">
       <p>Elegí la dificultad.</p>
-      {abandoning && <p className="modal__warning">La partida actual se va a abandonar.</p>}
       <div className="option-list">
         {OPTIONS.map((option, i) => (
           <button
@@ -21,13 +20,11 @@ export default function NewGameDialog({ onChoose, onCancel, abandoning }) {
           </button>
         ))}
       </div>
-      {onCancel && (
-        <div className="modal__actions">
-          <button type="button" className="btn" onClick={onCancel}>
-            Cancelar
-          </button>
-        </div>
-      )}
+      <div className="modal__actions">
+        <button type="button" className="btn" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
     </Modal>
   )
 }

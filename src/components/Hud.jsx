@@ -1,4 +1,5 @@
-// Barra superior: título, botones y datos de la partida. Siempre visible.
+// Barra superior: título, botones y datos de la partida. El tiempo y el
+// puntaje se pueden ocultar desde Opciones.
 
 import { formatTime } from './format.js'
 
@@ -23,17 +24,27 @@ function Stat({ label, value, className = '' }) {
   )
 }
 
+function PauseIcon() {
+  return (
+    <svg className="btn__icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6.5" y="5" width="4" height="14" rx="1.4" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1.4" />
+    </svg>
+  )
+}
+
 export default function Hud({
   score,
   moves,
   elapsedMs,
   dealsLeft,
   runs,
+  showScore,
+  showTime,
   canUndo,
   onUndo,
   onNewGame,
-  onAppearance,
-  onStats,
+  onPause,
 }) {
   return (
     <header className="hud">
@@ -47,17 +58,15 @@ export default function Hud({
         <button type="button" className="btn btn--menu" onClick={onUndo} disabled={!canUndo}>
           Deshacer
         </button>
-        <button type="button" className="btn btn--menu" onClick={onStats} aria-label="Estadísticas">
-          <Label long="Estadísticas" short="Récords" />
-        </button>
-        <button type="button" className="btn btn--menu" onClick={onAppearance} aria-label="Personalizar">
-          <Label long="Personalizar" short="Mesa" />
+        <button type="button" className="btn btn--menu btn--pause" onClick={onPause} aria-label="Pausa">
+          <PauseIcon />
+          <span className="label-long">Pausa</span>
         </button>
       </nav>
       <div className="hud__stats" aria-live="polite">
-        <Stat label="Puntaje" value={score} className="stat--score" />
+        {showScore && <Stat label="Puntaje" value={score} className="stat--score" />}
         <Stat label="Movs." value={moves} />
-        <Stat label="Tiempo" value={formatTime(elapsedMs)} />
+        {showTime && <Stat label="Tiempo" value={formatTime(elapsedMs)} />}
         <Stat label="Repartos" value={dealsLeft} />
         <Stat label="Escaleras" value={`${runs}/8`} />
       </div>

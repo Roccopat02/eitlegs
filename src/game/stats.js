@@ -16,9 +16,14 @@ import { getScore, hasStarted, isWon } from './game.js'
 export const STATS_VERSION = 1
 export const DIFFICULTY_IDS = Object.keys(DIFFICULTIES)
 
-/** Identificador de una partida: con la dificultad y la semilla se repite exacta. */
+/**
+ * Identificador de una partida: con la dificultad y la semilla se repite
+ * exacta. Si se reinició el mismo reparto después de empezarlo, el número de
+ * intento lo distingue: cada intento cuenta como una partida aparte.
+ */
 export function gameId(game) {
-  return `${game.difficulty}:${game.seed}`
+  const base = `${game.difficulty}:${game.seed}`
+  return game.attempt ? `${base}:${game.attempt}` : base
 }
 
 function emptyRecord() {

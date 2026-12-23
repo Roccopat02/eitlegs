@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { newGame } from './game.js'
+import { deal, newGame, restartGame } from './game.js'
 import { deserializeSession, serializeSession } from './save.js'
 import { STATS_VERSION, clearStats, emptyStats, gameId, readStats, syncStats, winRate } from './stats.js'
 import { makeState } from './testUtils.js'
@@ -209,5 +209,24 @@ describe('estadísticas guardadas dañadas', () => {
     expect(readStats(data).current).toBeNull()
     data.current = { id: 'x', difficulty: 'imposible', done: false }
     expect(readStats(data).current).toBeNull()
+  })
+})
+
+describe('reiniciar el mismo reparto', () => {
+  it('cada intento tiene su propia identidad', () => {
+    expect(gameId(makeState({ difficulty: 'hard', seed: 3 }))).toBe('hard:3')
+    expect(gameId(makeState({ difficulty: 'hard', seed: 3, attempt: 2 }))).toBe('hard:3:2')
+  })
+
+  it('el intento abandonado cuenta como perdido y el nuevo como otra partida', () => {
+    const first = deal(newGame('easy', 5))
+    let stats = syncStats(emptyStats(), first, 1000)
+    const again = restartGame(first)
+    stats = syncStats(stats, again, 0)
+    // Todavía no jugó el nuevo intento: solo cuenta el primero.
+    expect(stats.byDifficulty.easy.played).toBe(1)
+    stats = syncStats(stats, deal(again), 0)
+    expect(stats.byDifficulty.easy.played).toBe(2)
+    expect(stats.byDifficulty.easy.won).toBe(0)
   })
 })

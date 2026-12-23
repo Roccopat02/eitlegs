@@ -8,7 +8,7 @@ import { columnLayout } from './layout.js'
  * leaving: escaleras que se están yendo de esta columna, [{ slot, cards, offsets }].
  *   Son solo dibujo: ya no están en la partida, no se pueden tocar y no tienen data-index.
  */
-export default function Column({ column, col, metrics, maxHeight, selectedFrom, hiddenFrom, onKeyTap, leaving }) {
+export default function Column({ column, col, metrics, maxHeight, fourColor, selectedFrom, hiddenFrom, onKeyTap, leaving }) {
   const { offsets, labels } = columnLayout(column, metrics, maxHeight)
   // En celular, cartas simples: solo valor y palo, grandes.
   const face = metrics.compact ? 'simple' : 'full'
@@ -37,6 +37,7 @@ export default function Column({ column, col, metrics, maxHeight, selectedFrom, 
           card={card}
           index={i}
           face={face}
+          fourColor={fourColor}
           top={offsets[i]}
           selected={selectedFrom !== null && i >= selectedFrom}
           hidden={hiddenFrom !== null && i >= hiddenFrom}
@@ -46,7 +47,7 @@ export default function Column({ column, col, metrics, maxHeight, selectedFrom, 
       {leaving?.map((run) => (
         <div key={run.slot} className="column__leaving" data-run={run.slot} aria-hidden="true">
           {run.cards.map((card, i) => (
-            <Card key={card.id} card={card} face={face} top={run.offsets[i]} />
+            <Card key={card.id} card={card} face={face} fourColor={fourColor} top={run.offsets[i]} />
           ))}
         </div>
       ))}

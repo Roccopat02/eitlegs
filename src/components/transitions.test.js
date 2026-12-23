@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deal, moveCards, newGame, undo } from '../game/game.js'
+import { deal, moveCards, newGame, restartGame, undo } from '../game/game.js'
 import { c, makeState, run, stockOf } from '../game/testUtils.js'
 import { describeTransition } from './transitions.js'
 
@@ -17,6 +17,13 @@ describe('describeTransition', () => {
     expect(t.dealt).toHaveLength(54)
     expect(t.dealt.slice(0, 10)).toEqual(game.columns.map((column) => column[0].id))
     expect(describeTransition(newGame('easy', 2), game).type).toBe('new')
+  })
+
+  it('reiniciar el mismo reparto vuelve a repartir las 54 cartas', () => {
+    const played = deal(newGame('easy', 1))
+    const t = describeTransition(played, restartGame(played))
+    expect(t.type).toBe('new')
+    expect(t.dealt).toHaveLength(54)
   })
 
   it('al cambiar a una partida ya empezada no reparte de nuevo', () => {

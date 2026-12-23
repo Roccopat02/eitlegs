@@ -6,23 +6,33 @@
 // Si una regla devuelve el mismo estado (acción inválida), React no vuelve a dibujar.
 
 import { useEffect, useMemo, useReducer, useRef } from 'react'
-import { deal, hasStarted, isWon, moveCards, newGame, undo } from '../game/game.js'
+import { deal, moveCards, newGame, restartGame, undo } from '../game/game.js'
 import { clearStats, syncStats } from '../game/stats.js'
+import { clockRunning } from './clock.js'
 import { loadSession, loadStats, saveSession, saveStats } from './storage.js'
 
 // Sesión = la partida + el tiempo jugado + las estadísticas. El tiempo va
 // aparte de la partida porque deshacer no lo tiene que tocar.
+// - active: si ya se jugó en esta visita. Una partida retomada no corre el
+//   reloj hasta la primera acción.
+// - round: cambia con cada partida nueva o reiniciada, para descartar los
+//   tics del reloj que lleguen tarde de la anterior.
 
 /** Estado inicial: la partida guardada (si hay y está sana) y las estadísticas. */
 function loadInitialSession() {
   const saved = loadSession()
   const game = saved?.game ?? null
   const elapsedMs = saved?.elapsedMs ?? 0
-  return { game, elapsedMs, stats: syncStats(loadStats(), game, elapsedMs) }
+  return { game, elapsedMs, stats: syncStats(loadStats(), game, elapsedMs), active: false, round: 0 }
 }
 
+/** Una jugada que cambió la partida también pone en marcha el reloj. */
 function withGame(session, game) {
-  return game === session.game ? session : { ...session, game }
+  return game === session.game ? session : { ...session, game, active: true }
+}
+
+function freshGame(session, game) {
+  return { ...session, game, elapsedMs: 0, active: false, round: session.round + 1 }
 }
 
 // Después de cada cambio de la partida se ponen al día las estadísticas.
@@ -39,7 +49,9 @@ function gameReducer(session, action) {
   const { game } = session
   switch (action.type) {
     case 'new':
-      return { ...session, game: newGame(action.difficulty, action.seed), elapsedMs: 0 }
+      return freshGame(session, newGame(action.difficulty, action.seed))
+    case 'restart':
+      return game ? freshGame(session, restartGame(game)) : session
     case 'move':
       return game ? withGame(session, moveCards(game, action.from, action.index, action.to)) : session
     case 'deal':
@@ -48,7 +60,7 @@ function gameReducer(session, action) {
       return game ? withGame(session, undo(game)) : session
     case 'tick':
       // Un tick que llega tarde de una partida anterior se descarta.
-      if (!game || game.seed !== action.seed) return session
+      if (!game || session.round !== action.round) return session
       return { ...session, elapsedMs: session.elapsedMs + action.ms }
     default:
       return session
@@ -59,7 +71,10 @@ function randomSeed() {
   return Math.floor(Math.random() * 2 ** 32)
 }
 
-export function useGame() {
+/**
+ * paused: si hay alguna ventana abierta (el reloj se para mientras tanto).
+ */
+export function useGame({ paused = false } = {}) {
   // El tercer argumento de useReducer es una función que arma el estado
   // inicial; React la llama una sola vez, al montar.
   const [session, dispatch] = useReducer(reducer, null, loadInitialSession)
@@ -72,16 +87,17 @@ export function useGame() {
       newGame: (difficulty) => dispatch({ type: 'new', difficulty, seed: randomSeed() }),
       move: (from, index, to) => dispatch({ type: 'move', from, index, to }),
       deal: () => dispatch({ type: 'deal' }),
+      restart: () => dispatch({ type: 'restart' }),
       undo: () => dispatch({ type: 'undo' }),
       clearStats: () => dispatch({ type: 'clear-stats' }),
     }),
     [],
   )
 
-  // El reloj corre desde la primera acción hasta ganar, y se pausa con la pestaña oculta.
-  const running = Boolean(game && hasStarted(game) && !isWon(game))
-  const seed = game?.seed
-  useGameClock(running, seed, dispatch)
+  // El reloj corre desde la primera acción hasta ganar (ver clock.js), y se
+  // pausa con una ventana abierta o con la pestaña oculta.
+  const running = clockRunning(game, { active: session.active, paused })
+  useGameClock(running, session.round, dispatch)
   useAutoSave(session)
 
   return { game, elapsedMs: session.elapsedMs, stats: session.stats, ...actions }
@@ -106,7 +122,9 @@ function useAutoSave(session) {
 
     if (gameChanged && session.game) {
       // Con una partida nueva se vuelve a probar con todo el historial.
-      if (last.game && last.game.seed !== session.game.seed) last.maxHistory = Infinity
+      if (last.game && (last.game.seed !== session.game.seed || last.game.attempt !== session.game.attempt)) {
+        last.maxHistory = Infinity
+      }
       const kept = saveSession(session, { maxHistory: last.maxHistory })
       // Si no entró todo, las próximas veces se arranca desde lo que sí entró.
       if (kept < 0) last.maxHistory = 0
@@ -122,7 +140,7 @@ function useAutoSave(session) {
 // externo a React (acá: setInterval y el evento de visibilidad). La función que
 // devuelve es la limpieza: React la llama antes de volver a correr el efecto
 // o cuando el componente desaparece.
-function useGameClock(running, seed, dispatch) {
+function useGameClock(running, round, dispatch) {
   useEffect(() => {
     if (!running) return
 
@@ -130,7 +148,7 @@ function useGameClock(running, seed, dispatch) {
     let timer = null
     const flush = () => {
       const now = performance.now()
-      dispatch({ type: 'tick', seed, ms: now - last })
+      dispatch({ type: 'tick', round, ms: now - last })
       last = now
     }
     const start = () => {
@@ -152,5 +170,5 @@ function useGameClock(running, seed, dispatch) {
       document.removeEventListener('visibilitychange', onVisibility)
       stop()
     }
-  }, [running, seed, dispatch])
+  }, [running, round, dispatch])
 }

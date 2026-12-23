@@ -31,7 +31,7 @@ export default function StatsDialog({ stats, initialDifficulty, onClear, onClose
   }
 
   return (
-    <Modal title="Estadísticas" onClose={confirming ? () => setConfirming(false) : onClose}>
+    <Modal title="Estadísticas">
       <div className="tabs" role="group" aria-label="Dificultad">
         {DIFFICULTY_IDS.map((id) => (
           <button

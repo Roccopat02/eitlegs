@@ -26,11 +26,12 @@ const INITIAL_COLUMN_SIZES = [6, 6, 6, 6, 5, 5, 5, 5, 5, 5]
  *   moves: number,        // movimientos de cartas hechos (no se descuentan al deshacer)
  *   undos: number,        // veces que se deshizo
  *   history: Foto[],      // fotos anteriores para deshacer
+ *   attempt: number,      // cuántas veces se reinició este mismo reparto después de empezarlo
  * }
  * Una Foto es { columns, stock, completed }: lo que hay en la mesa.
  */
 
-export function newGame(difficulty = 'easy', seed = Date.now()) {
+export function newGame(difficulty = 'easy', seed = Date.now(), attempt = 0) {
   const deck = shuffle(createDeck(difficulty), createRng(seed))
 
   let next = 0
@@ -49,7 +50,18 @@ export function newGame(difficulty = 'easy', seed = Date.now()) {
     moves: 0,
     undos: 0,
     history: [],
+    attempt,
   }
+}
+
+/**
+ * Vuelve a empezar el mismo reparto (misma dificultad y semilla). Si la
+ * partida ya estaba empezada, es otro intento: para las estadísticas, la
+ * anterior cuenta como perdida y esta como una partida nueva.
+ */
+export function restartGame(state) {
+  const attempt = state.attempt ?? 0
+  return newGame(state.difficulty, state.seed, hasStarted(state) ? attempt + 1 : attempt)
 }
 
 // ---------- Consultas ----------
@@ -73,6 +85,11 @@ export function hasStarted(state) {
   return state.moves > 0 || state.undos > 0 || state.history.length > 0
 }
 
+/** Empezada y sin ganar: abandonarla o reiniciarla cuenta como perdida. */
+export function isInProgress(state) {
+  return Boolean(state) && hasStarted(state) && !isWon(state)
+}
+
 export function canUndo(state) {
   return state.history.length > 0 && !isWon(state)
 }
@@ -87,17 +104,52 @@ export function canMove(state, from, index, to) {
   return canDrop(source.slice(index), target)
 }
 
+/** Cuántas cartas hay en las columnas (sin contar el mazo ni las escaleras retiradas). */
+export function cardsOnTable(state) {
+  return state.columns.reduce((sum, column) => sum + column.length, 0)
+}
+
 /**
  * Indica si se puede repartir y, si no, por qué:
  * { ok: true } | { ok: false, reason: 'empty-column' | 'no-stock' | 'won' }
+ *
+ * Con columnas vacías no se reparte, salvo que en la mesa queden menos
+ * cartas que columnas: ahí es imposible llenarlas todas y la partida
+ * quedaría trabada.
  */
 export function canDeal(state) {
   if (isWon(state)) return { ok: false, reason: 'won' }
   if (state.stock.length < DEAL_SIZE) return { ok: false, reason: 'no-stock' }
-  if (state.columns.some((column) => column.length === 0)) {
+  const hasEmpty = state.columns.some((column) => column.length === 0)
+  if (hasEmpty && cardsOnTable(state) >= COLUMN_COUNT) {
     return { ok: false, reason: 'empty-column' }
   }
   return { ok: true }
+}
+
+/**
+ * ¿Queda algún movimiento de cartas posible? No cuenta mover una columna
+ * entera a una vacía, que deja la mesa igual. Solo dice si hay alguno, nunca
+ * cuál: el juego no sugiere jugadas.
+ */
+export function hasAnyMove(state) {
+  if (isWon(state)) return false
+  const { columns } = state
+  for (let from = 0; from < columns.length; from++) {
+    const source = columns[from]
+    for (let index = source.length - 1; index >= 0 && canPickUp(source, index); index--) {
+      for (let to = 0; to < columns.length; to++) {
+        if (index === 0 && columns[to].length === 0) continue
+        if (canMove(state, from, index, to)) return true
+      }
+    }
+  }
+  return false
+}
+
+/** Sin movimientos ni repartos: la partida no puede seguir (salvo deshaciendo). */
+export function isStuck(state) {
+  return !isWon(state) && !hasAnyMove(state) && !canDeal(state).ok
 }
 
 // ---------- Acciones ----------

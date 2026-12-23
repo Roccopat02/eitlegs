@@ -224,6 +224,15 @@ button {
   visibility: hidden;
 }
 
+/* Dorso que tapa una carta boca arriba mientras sale del mazo. Normalmente
+   invisible: solo lo muestran las animaciones de reparto. */
+.card__cover {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .card.is-selected {
   z-index: 1;
 }
@@ -324,12 +333,43 @@ button {
 
 /* ---------- Franja inferior ---------- */
 
+/* Tres columnas: las de los costados se reparten el lugar que sobra por
+   partes iguales, así el botón de sonido queda siempre en el centro, aunque
+   el mazo se achique. Con data-stock="left" el mazo y las escaleras cambian
+   de lado. */
 .tray {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  grid-template-areas: 'runs sound stock';
   align-items: center;
   gap: 8px;
   padding: 6px 0;
+}
+
+.tray__runs {
+  grid-area: runs;
+  justify-self: start;
+}
+
+.tray__sound {
+  grid-area: sound;
+}
+
+.stock {
+  grid-area: stock;
+  justify-self: end;
+}
+
+[data-stock='left'] .tray {
+  grid-template-areas: 'stock sound runs';
+}
+
+[data-stock='left'] .tray__runs {
+  justify-self: end;
+}
+
+[data-stock='left'] .stock {
+  justify-self: start;
 }
 
 .tray__runs {
@@ -418,7 +458,7 @@ button {
 }
 
 .modal {
-  width: min(100%, 360px);
+  width: min(100%, 380px);
   max-height: 100%;
   overflow: auto;
   padding: 16px;
