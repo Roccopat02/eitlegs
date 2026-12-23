@@ -114,6 +114,11 @@ inerte lo que tienen atrás. Los palos se distinguen siempre por la forma, no
 solo por el color, y hay una baraja de 4 colores. Los botones tienen nombre
 para lectores de pantalla y lugar suficiente para el dedo.
 
+**Seguridad.** No hay servidor, cuentas ni datos que salgan del navegador: todo
+queda en `localStorage`. El juego no pide nada a otros sitios y nunca arma HTML
+con texto. La versión publicada trae una política de seguridad de contenido
+(CSP) que solo deja cargar archivos del propio sitio.
+
 **Liviano.** La primera visita baja unos 265 KB (con compresión). Después, el
 service worker guarda el resto en segundo plano (1,5 MB en total, con las
 cuatro maderas y las 78 caras de cartas). Con el procesador de un celular de

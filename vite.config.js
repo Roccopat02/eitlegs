@@ -37,6 +37,36 @@ function offline() {
   }
 }
 
+/**
+ * Seguridad: una política de contenido (CSP) que solo deja cargar código,
+ * estilos, imágenes y tipografía del propio sitio (y las imágenes chicas que
+ * Vite mete adentro del código como data:). Si alguna vez entrara algo
+ * malicioso en la página, el navegador no ejecutaría scripts de otro lado.
+ * Solo al compilar: en desarrollo Vite usa scripts en línea.
+ * GitHub Pages no deja poner encabezados, por eso va como <meta>.
+ */
+const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "manifest-src 'self'",
+  "worker-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'none'",
+].join('; ')
+
+function contentSecurityPolicy() {
+  return {
+    name: 'eitlegs-csp',
+    apply: 'build',
+    transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+  }
+}
+
 // https://vite.dev/config/
 // base: la carpeta donde se publica. En GitHub Pages el sitio queda en
 // usuario.github.io/eitlegs/, así que todas las direcciones del juego empiezan
@@ -44,5 +74,5 @@ function offline() {
 // En desarrollo (npm run dev) se usa la raíz; npm run preview usa la misma que al compilar.
 export default defineConfig(({ command, isPreview }) => ({
   base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/eitlegs/') : '/',
-  plugins: [react(), offline()],
+  plugins: [react(), offline(), contentSecurityPolicy()],
 }))
