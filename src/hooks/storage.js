@@ -18,14 +18,14 @@ export const OPTIONS_KEY = 'eitlegs:options'
 
 // Antes de llamarse Eitlegs, el juego se llamaba "Spider retro" y guardaba
 // con estas claves. El estilo elegido ya no existe: esa se borra.
-export const LEGACY_KEYS = {
+const LEGACY_KEYS = {
   'spider-retro:game': GAME_KEY,
   'spider-retro:stats': STATS_KEY,
   'spider-retro:muted': MUTED_KEY,
 }
-export const OBSOLETE_KEYS = ['spider-retro:theme']
+const OBSOLETE_KEYS = ['spider-retro:theme']
 
-export function browserStorage() {
+function browserStorage() {
   try {
     return globalThis.localStorage ?? null
   } catch {

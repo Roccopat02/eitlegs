@@ -13,7 +13,7 @@ const THRESHOLD = 6
 const RETURN_MS = 160
 
 /** Qué hay bajo un elemento: { col, index } (carta), { col, index: null } (columna) o null. */
-export function hitTest(element) {
+function hitTest(element) {
   const columnEl = element?.closest?.('[data-col]')
   if (!columnEl) return null
   const cardEl = element.closest('[data-index]')

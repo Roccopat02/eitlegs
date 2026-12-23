@@ -14,12 +14,5 @@ createRoot(document.getElementById('root')).render(
   </StrictMode>,
 )
 
-// Sin conexión: el service worker (generado al compilar) guarda el juego
-// completo. En desarrollo no se usa, para no servir archivos viejos.
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
-      // Sin service worker el juego anda igual, solo necesita conexión.
-    })
-  })
-}
+// El service worker (juego sin conexión y versiones nuevas) lo registra App,
+// con useAppUpdate.

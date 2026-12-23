@@ -48,7 +48,7 @@ function useStatTip() {
   return [tip?.label ?? null, (label) => setTip({ label, id: Date.now() })]
 }
 
-export function PauseButton({ onPause, className = '' }) {
+function PauseButton({ onPause, className = '' }) {
   return (
     <button type="button" className={`btn btn--round ${className}`} onClick={onPause} aria-label="Pausa" title="Pausa (Esc)">
       <Icon name="pause" />
@@ -56,7 +56,7 @@ export function PauseButton({ onPause, className = '' }) {
   )
 }
 
-export function UndoButton({ onUndo, canUndo, className = '' }) {
+function UndoButton({ onUndo, canUndo, className = '' }) {
   return (
     <button
       type="button"
@@ -109,7 +109,7 @@ export default function Hud({
         </h1>
       </div>
 
-      <div className="hud__stats" aria-live="polite">
+      <div className="hud__stats">
         {showScore && stat({ icon: 'score', label: 'Puntaje', value: score })}
         {stat({ icon: 'moves', label: 'Movimientos', value: moves })}
         {showTime && stat({ icon: 'time', label: 'Tiempo', value: formatTime(elapsedMs) })}

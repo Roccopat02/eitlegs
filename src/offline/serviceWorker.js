@@ -4,8 +4,10 @@
 // Este archivo no se usa tal cual: al compilar (npm run build), el plugin de
 // vite.config.js reemplaza __FILES__ por la lista de archivos de esa versión
 // y __VERSION__ por un número que cambia con ellos. Cuando hay una versión
-// nueva, el navegador instala este service worker de nuevo, guarda los
-// archivos nuevos y borra los viejos.
+// nueva, el navegador instala este service worker de nuevo y guarda los
+// archivos nuevos. El nuevo queda esperando hasta que el jugador toca
+// "Actualizar" (ver register.js) o cierra el juego: recién ahí se activa y
+// borra los archivos viejos. Así nunca cambia el juego en medio de una partida.
 
 const VERSION = '__VERSION__'
 const FILES = __FILES__
@@ -19,12 +21,17 @@ const urls = FILES.map((file) => new URL(file, scope).href)
 const MATCH = { ignoreVary: true }
 
 self.addEventListener('install', (event) => {
+  // cache: 'reload' pide cada archivo al servidor, salteando la caché común
+  // del navegador: si no, la página de la versión vieja (que GitHub Pages deja
+  // guardar unos minutos) podría quedar guardada con la versión nueva.
   event.waitUntil(
-    caches
-      .open(CACHE)
-      .then((cache) => cache.addAll(urls))
-      .then(() => self.skipWaiting()),
+    caches.open(CACHE).then((cache) => cache.addAll(urls.map((url) => new Request(url, { cache: 'reload' })))),
   )
+})
+
+// "Actualizar": el service worker nuevo deja de esperar y se activa.
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'skip-waiting') self.skipWaiting()
 })
 
 self.addEventListener('activate', (event) => {

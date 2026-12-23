@@ -23,16 +23,19 @@ import PauseMenu from './components/PauseMenu.jsx'
 import StatsDialog from './components/StatsDialog.jsx'
 import StuckDialog from './components/StuckDialog.jsx'
 import Tray from './components/Tray.jsx'
+import UpdateNotice from './components/UpdateNotice.jsx'
 import VictoryScreen from './components/VictoryScreen.jsx'
 import { ALWAYS_ACTIVE, escapeAction, isTypingTarget, shortcutFor } from './components/shortcuts.js'
 import { canDeal, canUndo, dealsLeft, getScore, isInProgress, isStuck, isWon } from './game/game.js'
 import { compareWithRecords } from './game/stats.js'
 import { ANIMATION_FACTOR } from './hooks/options.js'
+import { useAppUpdate } from './hooks/useAppUpdate.js'
 import { useAppearance } from './hooks/useAppearance.js'
 import { useGame } from './hooks/useGame.js'
 import { useGameChanges } from './hooks/useGameChanges.js'
 import { useOptions } from './hooks/useOptions.js'
 import { useSound } from './hooks/useSound.js'
+import { applyUpdate } from './offline/register.js'
 import './styles/fonts.css'
 import './styles/moderno.css'
 
@@ -80,8 +83,13 @@ export default function App() {
   // función (setX), React vuelve a dibujar el componente con el valor nuevo.
   const [stack, rawSetStack] = useState([{ type: 'home' }])
   const top = stack.at(-1) ?? null
+  // Versión nueva: el aviso se puede cerrar; al tocar "Actualizar" el reloj se
+  // para (así el tiempo queda guardado) y la página se recarga con la partida.
+  const updateReady = useAppUpdate()
+  const [updateDismissed, setUpdateDismissed] = useState(false)
+  const [updating, setUpdating] = useState(false)
   const { game, elapsedMs, stats, recordsBefore, newGame, restart, move, deal, undo, clearStats } = useGame({
-    paused: stack.length > 0,
+    paused: stack.length > 0 || updating,
   })
   const [options, changeOptions] = useOptions()
   const [appearance, changeAppearance] = useAppearance()
@@ -105,6 +113,14 @@ export default function App() {
   const [stuckDismissed, setStuckDismissed] = useState(null)
   const stuckOpen = stuck && stack.length === 0 && stuckDismissed !== game
   const winOpen = won && stack.length === 0
+  // Con una ventana encima, lo de abajo queda "inerte": ni el mouse ni Tab
+  // llegan ahí, y los lectores de pantalla leen solo la ventana.
+  const tableCovered = stack.length > 0 || stuckOpen || winOpen
+  const showUpdate = updateReady && !updateDismissed
+
+  useEffect(() => {
+    if (updating) applyUpdate()
+  }, [updating])
 
   // ---------- Ventanas ----------
 
@@ -259,10 +275,11 @@ export default function App() {
       data-stock={options.stockSide}
       data-motion={options.animations}
       data-four-color={options.fourColor ? '' : undefined}
+      data-update={showUpdate ? '' : undefined}
       style={tableW ? { '--table-w': `${tableW}px` } : undefined}
     >
       {game && (
-        <>
+        <div className="layer" inert={tableCovered}>
           <Hud
             difficulty={game.difficulty}
             score={getScore(game)}
@@ -295,13 +312,17 @@ export default function App() {
             fourColor={options.fourColor}
           />
           <ThumbBar canUndo={canUndo(game)} onUndo={undo} onPause={() => open({ type: 'pause' })} />
-        </>
+        </div>
       )}
 
       <Notice notice={notice} onDone={clearNotice} />
 
       {/* La pantalla de inicio queda debajo de las ventanas que se abren desde ella. */}
-      {stack[0]?.type === 'home' && windows.home()}
+      {stack[0]?.type === 'home' && (
+        <div className="layer" inert={stack.length > 1}>
+          {windows.home()}
+        </div>
+      )}
       {top && top.type !== 'home' && windows[top.type]()}
 
       {stuckOpen && (
@@ -329,6 +350,10 @@ export default function App() {
           onPlayAgain={() => startNewGame(game.difficulty)}
           onHome={goHome}
         />
+      )}
+
+      {showUpdate && (
+        <UpdateNotice updating={updating} onUpdate={() => setUpdating(true)} onDismiss={() => setUpdateDismissed(true)} />
       )}
     </div>
   )

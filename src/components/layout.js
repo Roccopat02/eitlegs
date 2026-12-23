@@ -8,7 +8,7 @@ const MAX_CARD_WIDTH = 280
 // Parte del alto del tablero que puede ocupar una carta. Así una columna
 // común entra sin juntarse y una larga se junta sin salirse.
 const HEIGHT_SHARE = 0.27
-export const COMPACT_WIDTH = 56 // por debajo de este ancho, cartas de celular
+const COMPACT_WIDTH = 56 // por debajo de este ancho, cartas de celular
 
 const DOWN_GAP = 0.12 // cuánto asoma una carta boca abajo, en altos de carta
 const ROW_GAP = 0.27 // cuánto asoma una boca arriba en PC, en altos de carta

@@ -39,6 +39,12 @@ button {
   background: var(--bg);
 }
 
+/* Capas que solo agrupan (para volverlas inertes con una ventana encima): no
+   cambian el armado de la pantalla. */
+.layer {
+  display: contents;
+}
+
 /* ---------- Palos ----------
    La forma la pone moderno.css con mask-image; acá solo el tamaño y el color. */
 
@@ -150,6 +156,14 @@ button {
   .stat {
     cursor: pointer;
   }
+}
+
+/* Más lugar para tocarlo con el dedo (al menos 24 px de alto), sin cambiar
+   cómo se ve ni dónde queda. */
+.stat::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
 }
 
 .stat__value {

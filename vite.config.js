@@ -12,8 +12,9 @@ function publicFiles(dir, base = dir) {
   })
 }
 
-// Los íconos grandes los pide el sistema al instalar; no hace falta guardarlos.
-const SKIP_OFFLINE = ['icons/icon-512.png', 'icons/icon-maskable-512.png']
+// Los íconos grandes los pide el sistema al instalar, y la imagen para
+// compartir el link la piden las redes: no hace falta guardarlos.
+const SKIP_OFFLINE = ['icons/icon-512.png', 'icons/icon-maskable-512.png', 'og-image.jpg']
 
 /**
  * Juego sin conexión: al compilar, arma el service worker (src/offline/) con
@@ -37,6 +38,11 @@ function offline() {
 }
 
 // https://vite.dev/config/
-export default defineConfig({
+// base: la carpeta donde se publica. En GitHub Pages el sitio queda en
+// usuario.github.io/eitlegs/, así que todas las direcciones del juego empiezan
+// con /eitlegs/. Para publicarlo en otro lado: BASE_PATH=/ npm run build.
+// En desarrollo (npm run dev) se usa la raíz; npm run preview usa la misma que al compilar.
+export default defineConfig(({ command, isPreview }) => ({
+  base: command === 'build' || isPreview ? (process.env.BASE_PATH ?? '/eitlegs/') : '/',
   plugins: [react(), offline()],
-})
+}))

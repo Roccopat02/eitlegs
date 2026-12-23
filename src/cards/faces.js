@@ -14,7 +14,7 @@ const RANK_LETTERS = { 1: 'A', 10: 'T', 11: 'J', 12: 'Q', 13: 'K' }
 const SUIT_LETTERS = { spades: 'S', hearts: 'H', diamonds: 'D', clubs: 'C' }
 
 /** Nombre del archivo de una carta, ej. "KS" para el rey de picas. */
-export function faceName(card) {
+function faceName(card) {
   return `${RANK_LETTERS[card.rank] ?? card.rank}${SUIT_LETTERS[card.suit]}`
 }
 
@@ -23,6 +23,3 @@ export function faceUrl(card, fourColor = false) {
   const name = faceName(card)
   return (fourColor && fourColorFiles[`./faces4/${name}.svg`]) || files[`./faces/${name}.svg`]
 }
-
-/** Todas las caras, para guardarlas y que el juego ande sin conexión. */
-export const ALL_FACE_URLS = [...Object.values(files), ...Object.values(fourColorFiles)]

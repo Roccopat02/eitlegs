@@ -167,8 +167,13 @@ Trabajá por etapas. Al terminar cada una, decime cómo probarla y esperá mi co
      - En "No quedan jugadas", el botón "Ver la mesa".
      - El borde de foco nunca queda en una carta tapada (después de mover con el mouse, usar el teclado o Deshacer).
      - En pantallas táctiles no se muestran los atajos de teclado en Cómo jugar.
-7. Ajustes para celular, revisión final y un README para el portfolio.
+7. Revisión final y publicación:
+   - Revisión: código sin usar, accesibilidad, rendimiento en celulares de gama media y peso total.
+   - Publicación en GitHub Pages con GitHub Actions (lint, pruebas y compilación antes de publicar). El sitio va en `/eitlegs/`: rutas, ícono, instalación y modo sin conexión tienen que funcionar ahí.
+   - Versión nueva: un aviso discreto para actualizar, sin cortar la partida ni perder datos.
+   - Título, descripción e imagen de vista previa para compartir el link.
+   - README en español para el portfolio: qué es, funciones, decisiones técnicas, cómo correrlo, pruebas, créditos y licencias, con lugares marcados para las capturas.
 
 Las pruebas de la etapa 1 tienen que cubrir: reparto inicial y cantidad de cartas por dificultad, movimientos válidos e inválidos, bloqueo del reparto con columnas vacías, retiro de escaleras, victoria y deshacer. Las de la 6A suman: repartir con menos de 10 cartas, partida sin salida, reiniciar el mismo reparto (y cómo cuenta en estadísticas y en el guardado), cuándo corre el reloj, opciones guardadas, atajos y qué hace Esc.
 
-Las etapas 1 a 6 y la 6A están terminadas y confirmadas. La 6B está terminada y espera confirmación; después sigue la 7.
+Las etapas 1 a 6, la 6A y la 6B están terminadas y confirmadas. La 7 está terminada y espera confirmación.

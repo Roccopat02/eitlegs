@@ -1,7 +1,7 @@
 // Cartas, mazos y mezcla. Funciones puras: no usan React ni el navegador.
 
-export const SUITS = ['spades', 'hearts', 'diamonds', 'clubs']
-export const RED_SUITS = ['hearts', 'diamonds']
+const SUITS = ['spades', 'hearts', 'diamonds', 'clubs']
+const RED_SUITS = ['hearts', 'diamonds']
 
 export const ACE = 1
 export const KING = 13

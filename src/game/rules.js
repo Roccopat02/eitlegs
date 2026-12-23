@@ -6,7 +6,7 @@ import { ACE, KING } from './cards.js'
 export const RUN_LENGTH = KING - ACE + 1
 
 /** La carta de arriba de una columna, o null si está vacía. */
-export function topCard(column) {
+function topCard(column) {
   return column.length > 0 ? column[column.length - 1] : null
 }
 

@@ -58,6 +58,8 @@ const PATHS = {
     </>
   ),
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  // Flecha hacia abajo sobre una línea: una versión nueva para bajar.
+  update: <path d="M12 4v10M7.5 9.5 12 14l4.5-4.5M5 19h14" />,
   look: (
     <>
       <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
