@@ -9,9 +9,15 @@
 // "Actualizar" (ver register.js) o cierra el juego: recién ahí se activa y
 // borra los archivos viejos. Así nunca cambia el juego en medio de una partida.
 
+// En el mismo dominio puede haber otras apps (por ejemplo, otras páginas de
+// usuario.github.io), y todas comparten el mismo almacenamiento de cachés.
+// Por eso este service worker solo toca lo suyo: lee únicamente su propia
+// caché, al actualizarse borra únicamente las que empiezan con PREFIX, y solo
+// atiende pedidos de su carpeta (scope).
+const PREFIX = 'eitlegs-'
 const VERSION = '__VERSION__'
 const FILES = __FILES__
-const CACHE = `eitlegs-${VERSION}`
+const CACHE = `${PREFIX}${VERSION}`
 const scope = new URL(self.registration.scope)
 const urls = FILES.map((file) => new URL(file, scope).href)
 
@@ -19,6 +25,16 @@ const urls = FILES.map((file) => new URL(file, scope).href)
 // servidores responden "Vary: Origin": sin ignoreVary, lo guardado no
 // coincidiría con el pedido y sin conexión no se encontraría.
 const MATCH = { ignoreVary: true }
+
+/** Busca en la caché de esta versión, nunca en las de otras apps del dominio. */
+function fromCache(request) {
+  return caches.open(CACHE).then((cache) => cache.match(request, MATCH))
+}
+
+/** Cachés viejas de Eitlegs: las de otras apps del dominio no se tocan. */
+function oldCaches(keys) {
+  return keys.filter((key) => key.startsWith(PREFIX) && key !== CACHE)
+}
 
 self.addEventListener('install', (event) => {
   // cache: 'reload' pide cada archivo al servidor, salteando la caché común
@@ -38,21 +54,22 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((key) => key.startsWith('eitlegs-') && key !== CACHE).map((key) => caches.delete(key))))
+      .then((keys) => Promise.all(oldCaches(keys).map((key) => caches.delete(key))))
       .then(() => self.clients.claim()),
   )
 })
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
-  if (request.method !== 'GET' || new URL(request.url).origin !== scope.origin) return
+  // Solo lo de la carpeta del juego; el resto del dominio sigue de largo.
+  if (request.method !== 'GET' || !request.url.startsWith(scope.href)) return
 
   // Abrir la página (con o sin parámetros) siempre da el juego guardado.
   if (request.mode === 'navigate') {
-    event.respondWith(caches.match(scope.href, MATCH).then((cached) => cached ?? fetch(request)))
+    event.respondWith(fromCache(scope.href).then((cached) => cached ?? fetch(request)))
     return
   }
 
   // El resto: primero lo guardado; si no estaba, de la red.
-  event.respondWith(caches.match(request, MATCH).then((cached) => cached ?? fetch(request)))
+  event.respondWith(fromCache(request).then((cached) => cached ?? fetch(request)))
 })
